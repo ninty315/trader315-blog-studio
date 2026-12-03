@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Trader315 Blog Studio v1.0.23
+Trader315 Blog Studio v1.0.24
 ===========================
 네이버 블로그(blog.naver.com/trader315) 전용 로컬 원고 스튜디오.
 
@@ -201,9 +201,9 @@ Trader315 Blog Studio v1.0.23
      ③ 생성 직후 자동 다듬기(auto_polish_draft)와 빠진 종목 자동 보완(supplement_missing_stocks)
         2차 호출을 자동으로 하지 않습니다. 다듬기는 화면의 [✨ 걸린 항목 자동 다듬기]를 누를 때만
         1회 돕니다. 프롬프트의 [전 종목 필수] 지시는 그대로라 1차 생성에서 전 종목을 씁니다.
-   - HTTP 429 는 일시 과부하(503)가 아니므로 재시도·예비 모델 호출 없이 '할당량 초과'로 바로
-     알리고, 503(서버 붐빔)과 문구를 나눕니다. 예비 모델은
-     `gemini-3.6-flash` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` 순입니다.
+   - HTTP 429 는 일시 과부하(503)가 아니므로 같은 모델을 다시 부르지 않습니다(1.5·3초 재시도 없음).
+     v1.0.24) 다만 아직 안 쓴 예비 모델로는 1회씩 넘어갑니다 — 아래 34번.
+     예비 모델은 `gemini-3.6-flash` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` 순입니다.
    - 이슈 뉴스 최신순: 네이버 뉴스는 `sort=date`, 구글 뉴스 RSS 는 `when:14d`, 1년 넘은 기사는 제외.
      결과가 0건이면 `지역화폐 7조원` → `지역화폐` 처럼 앞 핵심 명사로 1회 완화해 다시 찾습니다.
 32) 차트·재무제표 이미지 글자 확대 (v1.0.22) : 네이버 블로그 모바일에서 복사 이미지의
@@ -219,6 +219,17 @@ Trader315 Blog Studio v1.0.23
    VERSION·web/·tests/·README·.env.example·실행 bat). `.env`·`data/`·`~/.trader315` 는
    절대 건드리지 않고, 네트워크가 막히면 경고 한 줄만 남기고 지금 버전 그대로 실행됩니다.
    손으로 확인만 하려면 `python auto_update.py --check`.
+34) 429 시 다른 모델 자동 전환 (v1.0.24) : 원고를 쓸 때 주 모델(`gemini-2.5-flash` 등)이
+   HTTP 429(할당량 초과)로 막혀도 글쓰기가 멈추지 않습니다.
+   - 429 는 같은 모델을 다시 부르지 않습니다(1.5초·3초 재시도 없음 — 무료 쿼터만 더 탐).
+   - 대신 `GEMINI_FALLBACK_MODELS`(`gemini-3.6-flash` → `gemini-3.8-flash` → `gemini-3.5-flash-lite`
+     → `gemini-3.1-flash-lite`)에서 아직 안 쓴 모델로 즉시 1회씩만 넘어갑니다. [API 설정]의
+     `fallback_models` 로 순서를 바꿀 수 있습니다.
+   - 성공한 모델은 응답 메타(`model_used`·`model_requested`·`model_switched`)에 남고,
+     전환할 때마다 검은 창에 `[Gemini] ... 429 → ... 로 전환` 한 줄이 찍힙니다.
+   - 모든 후보가 429 면 안내 문구 뒤에 구글 원문 사유(quotaMetric·quotaId·quotaValue·limit)와
+     한도 종류(분당 RPM / 일일 RPD / 프로젝트 할당량 0)를 붙여, 키 발급으로 풀리는 문제인지
+     오늘은 기다려야 하는 문제인지 바로 알 수 있습니다.
 """
 
 from __future__ import annotations
@@ -247,7 +258,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Trader315 Blog Studio"
-VERSION = "1.0.23"
+VERSION = "1.0.24"
 DEFAULT_PORT = 8766
 KST = timezone(timedelta(hours=9))
 USER_AGENT = (
@@ -601,11 +612,14 @@ SAMPLE_STYLE_TEXT = """# 근형님 글쓰기 스타일 가이드 (4호 「로봇
 class ApiError(Exception):
     """사용자에게 그대로 보여줄 수 있는 오류."""
 
-    def __init__(self, message, status=400, hint=""):
+    def __init__(self, message, status=400, hint="", raw=""):
         super().__init__(message)
         self.message = message
         self.status = status
         self.hint = hint
+        # v1.0.24) 상대 서버가 보낸 원문 본문(예: 구글 429 의 quotaId·limit JSON).
+        #           화면 문구에는 200자만 들어가므로, 사유를 자세히 보여줄 때 원문을 다시 읽는다.
+        self.raw = raw
 
 
 def now_kst():
@@ -1696,7 +1710,7 @@ def http_request(url, method="GET", headers=None, data=None, timeout=20, max_byt
             raw = e.read(40000).decode("utf-8", "replace")
         except Exception:  # noqa: BLE001
             raw = ""
-        raise ApiError(http_error_message(e.code, raw), status=e.code)
+        raise ApiError(http_error_message(e.code, raw), status=e.code, raw=raw)
     except urllib.error.URLError as e:
         raise ApiError("인터넷 연결을 확인해 주세요. (%s)" % getattr(e, "reason", e), status=0)
     except TimeoutError:
@@ -8353,6 +8367,11 @@ GEMINI_FALLBACK_MODELS = (
     "gemini-3.1-flash-lite",
 )
 
+# v1.0.24) 429 는 같은 모델을 다시 부르면 무료 쿼터만 더 태운다. 그렇지만 다른 모델은 아직 남아
+#           있는 경우가 많아서, 같은 모델 재시도(1.5초/3초)는 절대 하지 않고 아직 안 쓴 예비 모델로
+#           "1회씩만" 즉시 넘어간다. (gemini-2.5-flash 429 → 3.6-flash → 3.8-flash → 3.5-flash-lite → 3.1-flash-lite)
+GEMINI_QUOTA_STATUS = 429
+
 # v1.0.21) 429 는 503(서버 붐빔)과 다른 문제다 — 새 키 발급·할당량 확인으로 안내한다.
 GEMINI_QUOTA_MESSAGE = (
     "구글 API 호출 한도(또는 무료 할당량)를 초과했습니다(HTTP 429). "
@@ -8908,6 +8927,144 @@ def gemini_fallback_model(cfg, model):
     return ""
 
 
+def gemini_fallback_chain(cfg, model):
+    """429 일 때 주 모델 "다음에" 1회씩 시도할 모델 목록 (v1.0.24).
+
+    설정 `gemini.fallback_models`(쉼표 구분)가 있으면 그 순서를, 없으면 GEMINI_FALLBACK_MODELS 순서를 쓴다.
+    주 모델·빈 이름·중복은 건너뛴다. (기본 모델 gemini-2.5-flash 면 3.6-flash → 3.8-flash 가 먼저)
+    """
+    raw = str(((cfg or {}).get("gemini") or {}).get("fallback_models") or "").strip()
+    names = [n.strip() for n in re.split(r"[,\s]+", raw) if n.strip()] if raw else list(GEMINI_FALLBACK_MODELS)
+    current = str(model or "").strip()
+    chain = []
+    for name in names:
+        if name and name != current and name not in chain:
+            chain.append(name)
+    return chain
+
+
+def _gemini_quota_kind(violation):
+    """구글 QuotaFailure 항목 하나를 사람이 읽는 한도 종류로 바꿔다 (v1.0.24)."""
+    violation = violation or {}
+    quota_id = str(violation.get("quotaId") or "")
+    metric = str(violation.get("quotaMetric") or "")
+    value = str(violation.get("quotaValue") or "").strip()
+    hay = (quota_id + " " + metric).lower()
+    if value in ("0", "0.0"):
+        return "프로젝트 할당량 0 — 무료 티어 미제공 또는 결제 미연결"
+    if "perday" in hay or "per_day" in hay or "daily" in hay:
+        return "일일 한도(RPD) 소진"
+    if "perminute" in hay or "per_minute" in hay:
+        return "분당 한도(RPM) 소진"
+    if "freetier" in hay or "free_tier" in hay:
+        return "무료 티어 한도 소진"
+    return ""
+
+
+def gemini_quota_detail(exc):
+    """429 응답에서 구글 원문 사유(quotaId·quotaMetric·limit 등)를 뽑는다 (v1.0.24).
+
+    돌려주는 값: {"summary": "quotaId=... · limit=250", "kind": "일일 한도(RPD) 소진"}
+    본문 JSON 이 잘리거나 깨졌어도 정규식으로 핵심 필드만 줍고, 아무것도 못 찾으면 오류 문장을 쓴다.
+    """
+    info = {"summary": "", "kind": ""}
+    raw = str(getattr(exc, "raw", "") or "").strip()
+    fields = []
+    if raw:
+        data = None
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            data = None
+        if isinstance(data, dict):
+            err = data.get("error") if isinstance(data.get("error"), dict) else data
+            status = str(err.get("status") or "").strip()
+            if status:
+                fields.append("status=" + status)
+            limit = str(err.get("limit") or "").strip()
+            if limit:
+                fields.append("limit=" + limit)
+            for detail in err.get("details") or []:
+                if not isinstance(detail, dict):
+                    continue
+                limit = str(detail.get("limit") or "").strip()
+                if limit and ("limit=" + limit) not in fields:
+                    fields.append("limit=" + limit)
+                for violation in detail.get("violations") or []:
+                    if not isinstance(violation, dict):
+                        continue
+                    for key in ("quotaMetric", "quotaId", "quotaValue"):
+                        value = str(violation.get(key) or "").strip()
+                        item = "%s=%s" % (key, value)
+                        if value and item not in fields:
+                            fields.append(item)
+                    dims = violation.get("quotaDimensions")
+                    if isinstance(dims, dict):
+                        model_name = str(dims.get("model") or "").strip()
+                        if model_name and ("model=" + model_name) not in fields:
+                            fields.append("model=" + model_name)
+        # JSON 이 아예 깨졌거나 잘렸어도 핵심 필드는 본문에서 정규식으로 줍는다
+        for key in ("quotaMetric", "quotaId", "quotaValue", "limit"):
+            if any(field.startswith(key + "=") for field in fields):
+                continue
+            match = re.search(r'"%s"\s*:\s*"?([^",}\n]+)' % key, raw)
+            if match:
+                fields.append("%s=%s" % (key, str(match.group(1)).strip()))
+    values = {}
+    for field in fields:
+        if "=" in field:
+            key, value = field.split("=", 1)
+            values.setdefault(key, value)
+    info["summary"] = " · ".join(fields)
+    info["kind"] = _gemini_quota_kind(
+        {
+            "quotaId": values.get("quotaId", ""),
+            "quotaMetric": values.get("quotaMetric", ""),
+            "quotaValue": values.get("quotaValue", ""),
+        }
+    )
+    if not info["summary"]:
+        info["summary"] = _short(str(getattr(exc, "message", "") or ""), 160)
+    return info
+
+
+def gemini_quota_message(errors):
+    """모든 후보 모델이 429 로 실패했을 때 — 안내 문구 뒤에 구글 원문 사유를 붙인다 (v1.0.24).
+
+    errors: [(모델 이름, ApiError), ...] — 시도한 순서대로.
+    같은 사유면 모델 이름을 묶어 한 번만 보여 준다. (RPM·RPD·프로젝트 할당량 0 구분용)
+    """
+    tried = [str(name) for name, _ in (errors or []) if str(name or "").strip()]
+    groups = []
+    for name, exc in errors or []:
+        detail = gemini_quota_detail(exc)
+        summary = detail.get("summary") or ""
+        if not summary:
+            continue
+        found = None
+        for item in groups:
+            if item["summary"] == summary and item["kind"] == detail.get("kind"):
+                found = item
+                break
+        if found is None:
+            found = {"summary": summary, "kind": detail.get("kind") or "", "models": []}
+            groups.append(found)
+        if str(name) not in found["models"]:
+            found["models"].append(str(name))
+    message = GEMINI_QUOTA_MESSAGE
+    if tried:
+        message += " 시도한 모델: " + " → ".join(tried)
+    if groups:
+        parts = []
+        for item in groups:
+            part = "%s: %s" % ("/".join(item["models"]), item["summary"])
+            if item["kind"]:
+                part += " (%s)" % item["kind"]
+            parts.append(part)
+        message += " · 구글 원문 — " + " / ".join(parts)
+    return message
+
+
 def _gemini_send(model, key, payload, timeout, retry_delays=None):
     """Gemini 호출 1회 + 일시적 과부하(503 등) 자동 재시도 (v1.0.17).
 
@@ -9003,28 +9160,69 @@ def call_gemini(cfg, prompt, timeout=150, max_tokens=None, grounding=False, meta
     if use_grounding:
         payload["tools"] = [{"google_search": {}}]
     record_call("gemini")
+    used_model = model
     try:
         data = _gemini_request(cfg, model, key, payload, timeout, output_limit)
     except ApiError as e:
         status = int(getattr(e, "status", 0) or 0)
-        # v1.0.21) 429(할당량 초과)는 재시도·예비 모델로 풀리지 않는다 — 무료 쿼터만 더 쓴다.
-        if status == 429:
-            raise ApiError(GEMINI_QUOTA_MESSAGE, status=429)
-        # v1.0.17) 재시도해도 계속 붐비면 예비 모델로 1회만 갈아타 본다.
-        fallback = gemini_fallback_model(cfg, model) if status in GEMINI_TRANSIENT_STATUSES else ""
-        if not fallback:
-            raise
-        try:
-            data = _gemini_request(cfg, fallback, key, payload, timeout, output_limit, retry_delays=())
-        except ApiError as second:
-            raise ApiError(
-                "Gemini 서버가 지금 붐빕니다(HTTP %d). 잠시 뒤 다시 시도해 주세요. "
-                "예비 모델(%s)도 응답하지 않았습니다: %s"
-                % (status or 503, fallback, getattr(second, "message", str(second))),
-                status=status or 503,
-            )
+        if status == GEMINI_QUOTA_STATUS:
+            # v1.0.24) 429 는 같은 모델을 다시 부르지 않는다(1.5·3초 재시도 없음).
+            #           대신 아직 안 쓴 예비 모델로 1회씩만 즉시 넘어간다.
+            errors = [(model, e)]
+            data = None
+            for candidate in gemini_fallback_chain(cfg, model):
+                try:
+                    # 콘솔 인코딩(cp949 등)이 달라도 전환 로그 때문에 호출이 끊기지 않게 한다.
+                    print("[Gemini] %s 429 → %s 로 전환해 1회 시도합니다." % (model, candidate))
+                except Exception:  # noqa: BLE001
+                    pass
+                try:
+                    data = _gemini_request(cfg, candidate, key, payload, timeout, output_limit, retry_delays=())
+                    used_model = candidate
+                    break
+                except ApiError as switched:
+                    errors.append((candidate, switched))
+            if data is None:
+                quota_errors = [
+                    (name, exc) for name, exc in errors if int(getattr(exc, "status", 0) or 0) == GEMINI_QUOTA_STATUS
+                ]
+                others = [
+                    (name, exc)
+                    for name, exc in errors
+                    if int(getattr(exc, "status", 0) or 0) != GEMINI_QUOTA_STATUS
+                ]
+                if others:
+                    # 예비 모델이 404·400 처럼 다른 이유로 실패하면 그 사유를 보여 준다(429 모델은 숫자로 알린다).
+                    first_name, first = others[0]
+                    message = "Gemini 모델 호출이 모두 실패했습니다. %s: %s" % (
+                        first_name,
+                        getattr(first, "message", str(first)),
+                    )
+                    if quota_errors:
+                        message += " · 429: " + ", ".join(name for name, _ in quota_errors)
+                    raise ApiError(message, status=int(getattr(first, "status", 0) or 0))
+                raise ApiError(gemini_quota_message(quota_errors), status=GEMINI_QUOTA_STATUS)
+        else:
+            # v1.0.17) 재시도해도 계속 붐비면 예비 모델로 1회만 갈아타 본다.
+            fallback = gemini_fallback_model(cfg, model) if status in GEMINI_TRANSIENT_STATUSES else ""
+            if not fallback:
+                raise
+            try:
+                data = _gemini_request(cfg, fallback, key, payload, timeout, output_limit, retry_delays=())
+                used_model = fallback
+            except ApiError as second:
+                raise ApiError(
+                    "Gemini 서버가 지금 붐빕니다(HTTP %d). 잠시 뒤 다시 시도해 주세요. "
+                    "예비 모델(%s)도 응답하지 않았습니다: %s"
+                    % (status or 503, fallback, getattr(second, "message", str(second))),
+                    status=status or 503,
+                )
     if isinstance(meta, dict):
         meta.update(gemini_grounding_meta(data))
+        # v1.0.24) 어떤 모델이 실제로 답했는지 응답 메타에 남긴다(화면·검사용).
+        meta["model_requested"] = model
+        meta["model_used"] = used_model
+        meta["model_switched"] = used_model != model
     return gemini_text(data)
 
 

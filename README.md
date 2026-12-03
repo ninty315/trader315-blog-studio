@@ -1,4 +1,4 @@
-# Trader315 Blog Studio v1.0.23
+# Trader315 Blog Studio v1.0.24
 
 네이버 블로그 `blog.naver.com/trader315` 전용 **로컬 원고 스튜디오**입니다.
 정책·거시 빅이슈 속보 → 오늘 핫이슈 → 키워드 분석 → 내 글 원클릭 학습 → 종목 수치 → AI 원고(내 생각 반영) → 썸네일 이미지(차트 배경 합성·클릭 복사) → 홈판 체크리스트 → **1초 복붙**까지 한 화면에서 끝납니다.
@@ -11,10 +11,10 @@
 
 ## 1. 실행
 
-1. 압축을 풀어 원하는 폴더에 둡니다. (예: `C:\Trader315_BlogStudio_v1.0.23`)
+1. 압축을 풀어 원하는 폴더에 둡니다. (예: `C:\Trader315_BlogStudio_v1.0.24`)
    - 이전 폴더에 **그대로 덮어써도** 됩니다. `data/` 와 `.env` 는 그대로 두면 API 키·학습 글이 유지됩니다.
 2. **`start_blog_studio.bat`** (또는 `Trader315_블로그_스튜디오.bat`) 을 더블클릭합니다.
-   - 켤 때마다 **깃허브에서 새 버전을 먼저 확인**합니다. 새 버전이 있으면 코드만 자동으로 받아 오고, 없거나 인터넷이 막히면 한 줄 안내만 남기고 그대로 켜집니다. ([8. v1.0.23 변경 내용](#8-v1023-변경-내용))
+   - 켤 때마다 **깃허브에서 새 버전을 먼저 확인**합니다. 새 버전이 있으면 코드만 자동으로 받아 오고, 없거나 인터넷이 막히면 한 줄 안내만 남기고 그대로 켜집니다. ([8-1. v1.0.23 변경 내용](#8-1-v1023-변경-내용))
 3. 검은 창이 뜨고 브라우저가 자동으로 `http://127.0.0.1:8766` 을 엽니다.
 4. 끌 때는 검은 창에서 `Ctrl+C` 를 누르거나 창을 닫으면 됩니다.
 
@@ -239,12 +239,12 @@
 ## 4. 폴더 구조
 
 ```
-Trader315_BlogStudio_v1.0.23/
+Trader315_BlogStudio_v1.0.24/
 ├ start_blog_studio.bat      실행 파일 (자동 업데이트 → 스튜디오 실행)
 ├ Trader315_블로그_스튜디오.bat  위 실행 파일을 부르는 한글 이름 파일
 ├ blog_studio.py             서버 + 모든 기능 (파이썬 표준 라이브러리만)
 ├ auto_update.py             깃허브 자동 업데이트 (v1.0.23 · 표준 라이브러리만)
-├ VERSION                    지금 버전 (1.0.23) — 업데이트가 이 값을 비교합니다
+├ VERSION                    지금 버전 (1.0.24) — 업데이트가 이 값을 비교합니다
 ├ .gitignore                 .env·data/ 가 깃허브에 올라가지 않게 막는 목록
 ├ .env.example               설정 예시 (복사해서 .env 로 쓰거나 불러오기)
 ├ .env                       ← 저장하면 자동 생성 (API 키 동기화, 남에게 보내지 말 것 / 깃허브 제외)
@@ -320,7 +320,31 @@ python -m unittest discover -s tests -v
 
 ---
 
-## 8. v1.0.23 변경 내용
+## 8. v1.0.24 변경 내용
+
+**① HTTP 429 일 때 다른 모델로 자동 전환 — 같은 모델 재시도는 하지 않습니다**
+
+- v1.0.21 에서 429 를 `GEMINI_TRANSIENT_STATUSES` 에서 빼면서 같은 모델 재시도(1.5초·3초)뿐 아니라 예비 모델로 넘어가는 길까지 함께 막혔습니다. 429 한 번이면 원고 생성이 그대로 멈췄습니다.
+- 이제 `call_gemini()` 는 429 를 만나면
+  1. **같은 모델은 다시 부르지 않습니다.** (1.5초·3초 재시도 0회 — 무료 쿼터만 더 태웁니다)
+  2. `GEMINI_FALLBACK_MODELS` 에서 **아직 시도하지 않은 다음 모델로 즉시 1회씩** 넘어갑니다. 기본 모델이 `gemini-2.5-flash` 면 `gemini-3.6-flash` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` 순서이고, 그중 하나가 답하면 그 원고로 바로 진행합니다.
+  3. `[API 설정]` 의 `fallback_models`(쉼표 구분)를 넣으면 그 순서를 그대로 씁니다.
+- 성공한 모델은 응답 메타(`model_used`·`model_requested`·`model_switched`)에 남고, 전환할 때마다 검은 창에 `[Gemini] gemini-2.5-flash 429 → gemini-3.6-flash 로 전환해 1회 시도합니다.` 한 줄이 찍힙니다.
+- 503(서버 붐빔) 처리는 예전 그대로입니다 — 주 모델 1.5초/3초 재시도 뒤 예비 모델 1회.
+
+**② 모두 429 면 구글 원문 사유까지 보여 줍니다**
+
+- 후보 모델이 전부 429 면 기존 안내 문구 뒤에 `시도한 모델: …` 과 `구글 원문 — quotaMetric=… · quotaId=… · quotaValue=250 (일일 한도(RPD) 소진)` 을 붙입니다.
+- `quotaId` 의 `PerMinute`/`PerDay`/`quotaValue=0` 을 읽어 **분당 제한(RPM) / 일일 한도(RPD) / 프로젝트 할당량 0(무료 티어 미제공·결제 미연결)** 을 구분해 줍니다. 본문이 잘려 JSON 이 깨져도 `quotaId`·`quotaValue`·`limit` 은 정규식으로 줍습니다.
+- 그래서 "새 키를 발급하면 풀리는 문제"인지 "오늘은 기다려야 하는 문제"인지 화면 문구만 보고 판단할 수 있습니다.
+- 예비 모델이 404·400 처럼 다른 이유로 실패하면 그 사유와 429 로 막힌 모델 이름을 함께 알립니다.
+
+- **버전**: `v1.0.24` (`blog_studio.py` `VERSION`, `VERSION` 파일, 화면 상단, README, 실행 bat 2개, `app.js`·`style.css` 머리글). `data/`·`.env`·`~/.trader315` 는 그대로 씁니다.
+- **회귀 테스트**: `TestGeminiQuotaFailoverV1024` — 429 시 같은 모델 1회·다음 모델 자동 전환(성공 모델 메타 기록)·모든 모델 429 일 때 `GEMINI_QUOTA_MESSAGE` 뒤 구글 원문(quotaMetric·quotaId·quotaValue·RPD)·RPM/RPD/할당량 0 구분·잘린 본문 정규식 추출·설정한 `fallback_models` 순서를 검사합니다. 기존 `TestGeminiRetryV1017.test_429_is_not_retried` 도 "같은 모델은 두 번 부르지 않는다"로 갱신했습니다.
+- **테스트**(직접): `python -m unittest tests.test_blog_studio.TestGeminiQuotaFailoverV1024 -v`
+- **배포**: 코드를 깃허브 `ninty315/trader315-blog-studio` `main` 에 올리면, 사용자 PC 는 스튜디오를 켜는 `start_blog_studio.bat` 이 `auto_update.py` 로 `VERSION` 을 비교해 코드만 자동으로 받아 옵니다. (`.env`·`data/` 는 그대로)
+
+## 8-1. v1.0.23 변경 내용
 
 **① 깃허브 자동 업데이트 — 새 버전 zip 을 다시 풀지 않아도 됩니다**
 
@@ -358,7 +382,7 @@ python -m unittest discover -s tests -v
 - **회귀 테스트**: `TestAutoUpdateV1023` — 버전 파싱·비교(`1.0.9 < 1.0.10`)·오프라인 폴백(경고 한 줄, 파일 그대로)·`.env`/`data/` 보존 덮어쓰기·보호 파일 건너뛰기·경로 탈출 차단·`--check`·`--force`·배치의 실행 순서(`auto_update.py` → `blog_studio.py`)·`VERSION` 파일과 `blog_studio.py` 의 값 일치를 검사합니다.
 - **테스트**(직접): `python -m unittest tests.test_blog_studio -v`, 자동 업데이트만: `python -m unittest tests.test_blog_studio.TestAutoUpdateV1023 -v`
 
-## 8-1. v1.0.22 변경 내용
+## 8-2. v1.0.22 변경 내용
 
 **① 차트·재무제표 복사 이미지 — 블로그 모바일에서 읽히는 크기로**
 

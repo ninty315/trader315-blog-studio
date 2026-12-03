@@ -941,7 +941,7 @@ class TestHttpApi(TempDataCase):
         status, data = self.json_call("/api/health")
         self.assertEqual(status, 200)
         self.assertEqual(data["version"], bs.VERSION)
-        self.assertEqual(data["version"], "1.0.23")
+        self.assertEqual(data["version"], "1.0.24")
 
     def test_static_app_js_serves_thumbnail_code(self):
         status, headers, raw = self.call("/app.js")
@@ -2338,7 +2338,7 @@ class TestUiAssets(unittest.TestCase):
     def test_version_matches(self):
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.23")
+        self.assertEqual(bs.VERSION, "1.0.24")
 
 
 # ---------------------------------------------------------------------------
@@ -2953,9 +2953,9 @@ class TestUiAssetsV105(unittest.TestCase):
         self.assertIn(".macro-grid", css)
         self.assertIn(".macro-card", css)
         self.assertIn(".macro-auto.on", css)
-        self.assertIn("v1.0.23", css)
+        self.assertIn("v1.0.24", css)
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.23", bat)
+        self.assertIn("v1.0.24", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("정책·거시 빅이슈 속보", readme)
@@ -3239,7 +3239,7 @@ class TestUiAssetsV106(unittest.TestCase):
     def test_version_label_is_current(self):
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.23")
+        self.assertEqual(bs.VERSION, "1.0.24")
 
 
 # ---------------------------------------------------------------------------
@@ -3316,12 +3316,12 @@ class TestUiAssetsV107(unittest.TestCase):
         self.assertIn(".thumb-canvas-grid", css)
         self.assertIn(".thumb-bg-drop", css)
         self.assertIn("aspect-ratio:1/1", css)
-        self.assertIn("v1.0.23", css)
+        self.assertIn("v1.0.24", css)
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.23")
+        self.assertEqual(bs.VERSION, "1.0.24")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.23", bat)
+        self.assertIn("v1.0.24", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("내 차트 배경 얹기", readme)
@@ -4074,7 +4074,7 @@ class TestLinkMapHttp(unittest.TestCase):
     def test_health_is_current_version(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.23")
+        self.assertEqual(data["version"], "1.0.24")
 
     def test_linkmap_get_and_status(self):
         status, data = self.call("/api/linkmap")
@@ -4141,9 +4141,9 @@ class TestUiAssetsV108(unittest.TestCase):
         css = self.read("style.css")
         for token in (".card.linkmap", ".lm-pbar", ".lm-card", ".lm-badge.orphan", ".lm-box"):
             self.assertIn(token, css)
-        self.assertIn("v1.0.23", css)
+        self.assertIn("v1.0.24", css)
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.23", bat)
+        self.assertIn("v1.0.24", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("내부 링크 지도", readme)
@@ -4592,7 +4592,7 @@ class TestFactApiV1010(unittest.TestCase):
     def test_health_is_1_0_10(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.23")
+        self.assertEqual(data["version"], "1.0.24")
 
     def test_verify_facts_endpoint(self):
         quote = fact_quote()
@@ -5670,13 +5670,13 @@ class TestReleaseV1014(unittest.TestCase):
     """v1.0.14) 버전 표기가 앱·화면·README·bat 에 모두 같게 박혔는지."""
 
     def test_version_is_bumped_everywhere(self):
-        self.assertEqual(bs.VERSION, "1.0.23")
+        self.assertEqual(bs.VERSION, "1.0.24")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.23", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.24", (ROOT / "web" / name).read_text(encoding="utf-8"))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.23", bat)
+        self.assertIn("v1.0.24", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.23", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.24", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
         self.assertIn("## 14. v1.0.16 변경 내용", readme)
         self.assertIn("## 15. v1.0.15 변경 내용", readme)
@@ -6189,10 +6189,10 @@ class TestUiAssetsV1014(unittest.TestCase):
         esprima.parseScript(self.read("app.js"))
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.23")
-        self.assertIn("v1.0.23", self.read("index.html"))
-        self.assertIn("v1.0.23", self.read("app.js"))
-        self.assertIn("v1.0.23", self.read("style.css"))
+        self.assertEqual(bs.VERSION, "1.0.24")
+        self.assertIn("v1.0.24", self.read("index.html"))
+        self.assertIn("v1.0.24", self.read("app.js"))
+        self.assertIn("v1.0.24", self.read("style.css"))
 
 
 # ---------------------------------------------------------------------------
@@ -7324,13 +7324,13 @@ class TestPolishUiV1016(unittest.TestCase):
         self.assertIn("renderChecklist(r.checklist", js)
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.23")
+        self.assertEqual(bs.VERSION, "1.0.24")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.23", self.read(name))
+            self.assertIn("v1.0.24", self.read(name))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.23", bat)
+        self.assertIn("v1.0.24", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.23", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.24", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
 
 
@@ -7516,7 +7516,10 @@ class TestGeminiRetryV1017(TempDataCase):
         self.assertEqual([c.args[0] for c in sleep.call_args_list], [1.5, 3.0])
 
     def test_429_is_not_retried(self):
-        """v1.0.21) 429 는 일시 과부하가 아니다 — 재시도·예비 모델 없이 바로 안내한다."""
+        """v1.0.21) 429 는 일시 과부하가 아니다 — 같은 모델은 다시 부르지 않는다.
+
+        v1.0.24) 다만 아직 안 쓴 예비 모델로는 1회씩 넘어간다(같은 모델 재시도만 금지).
+        """
         calls = []
 
         def fake(url, **kwargs):
@@ -7526,13 +7529,17 @@ class TestGeminiRetryV1017(TempDataCase):
         with mock.patch.object(bs, "http_json", side_effect=fake), mock.patch.object(bs.time, "sleep") as sleep:
             with self.assertRaises(bs.ApiError) as ctx:
                 bs.call_gemini(self._cfg(), "원고 써줘")
-        self.assertEqual(len(calls), 1)
         sleep.assert_not_called()
         self.assertEqual(ctx.exception.status, 429)
-        self.assertEqual(ctx.exception.message, bs.GEMINI_QUOTA_MESSAGE)
+        self.assertTrue(ctx.exception.message.startswith(bs.GEMINI_QUOTA_MESSAGE))
         self.assertIn("HTTP 429", ctx.exception.message)
         self.assertIn("할당량", ctx.exception.message)
         self.assertNotIn("붐빕니다", ctx.exception.message)
+        # 주 모델 1회 + 예비 모델 각 1회 — 같은 모델을 두 번 부르지 않는다
+        self.assertEqual(len(calls), 1 + len(bs.GEMINI_FALLBACK_MODELS))
+        self.assertEqual(sum(1 for url in calls if "/models/gemini-2.5-flash:" in url), 1)
+        for candidate in bs.GEMINI_FALLBACK_MODELS:
+            self.assertEqual(sum(1 for url in calls if "/models/%s:" % candidate in url), 1, candidate)
 
     def test_busy_model_falls_back_to_spare_model(self):
         calls = []
@@ -7590,6 +7597,119 @@ class TestGeminiRetryV1017(TempDataCase):
             out = bs.auto_polish_draft(cfg, POLISH_DIRTY_BODY, checklist=checklist, title="제목")
         self.assertTrue(out["applied"])
         self.assertEqual(len(calls), 2)
+
+
+class TestGeminiQuotaFailoverV1024(TempDataCase):
+    """v1.0.24) 429 는 같은 모델 재시도 없이 다음 모델로 1회씩 자동 전환, 실패 시 구글 원문 사유."""
+
+    def _cfg(self, **gemini):
+        bs.update_config({"gemini": dict({"api_key": "TEST-GEMINI-KEY", "model": "gemini-2.5-flash"}, **gemini)})
+        return bs.get_config()
+
+    @staticmethod
+    def _ok(text='{"ok":true}'):
+        return {"candidates": [{"content": {"parts": [{"text": text}]}}]}, {}
+
+    @staticmethod
+    def _quota_body(quota_id="GenerateRequestsPerDayPerProjectPerModel-FreeTier", value="250", model="gemini-2.5-flash"):
+        return json.dumps(
+            {
+                "error": {
+                    "code": 429,
+                    "message": "You exceeded your current quota, please check your plan and billing details.",
+                    "status": "RESOURCE_EXHAUSTED",
+                    "details": [
+                        {
+                            "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                            "violations": [
+                                {
+                                    "quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",
+                                    "quotaId": quota_id,
+                                    "quotaDimensions": {"location": "global", "model": model},
+                                    "quotaValue": value,
+                                }
+                            ],
+                        }
+                    ],
+                }
+            },
+            ensure_ascii=False,
+        )
+
+    def test_429_switches_to_next_model_without_retrying_same(self):
+        """같은 모델 재시도(1.5·3초) 없이 아직 안 쓴 다음 모델로 1회씩 넘어간다."""
+        calls = []
+
+        def fake(url, **kwargs):
+            calls.append(url)
+            if "/models/gemini-3.8-flash:" in url:
+                return self._ok()
+            raise bs.ApiError("호출 한도를 넘었습니다", 429)
+
+        meta = {}
+        with mock.patch.object(bs, "http_json", side_effect=fake), mock.patch.object(bs.time, "sleep") as sleep:
+            text = bs.call_gemini(self._cfg(), "원고 써줘", meta=meta)
+        self.assertEqual(text, '{"ok":true}')
+        sleep.assert_not_called()
+        # 2.5-flash 429 → 3.6-flash 429 → 3.8-flash 성공. 모델마다 딱 1회, 순서도 목록 그대로
+        self.assertEqual(len(calls), 3)
+        self.assertIn("/models/gemini-2.5-flash:", calls[0])
+        self.assertIn("/models/gemini-3.6-flash:", calls[1])
+        self.assertIn("/models/gemini-3.8-flash:", calls[2])
+        self.assertNotIn("/models/gemini-3.5-flash-lite:", " ".join(calls))
+        # 어떤 모델에서 성공했는지 메타에 남는다
+        self.assertEqual(meta["model_requested"], "gemini-2.5-flash")
+        self.assertEqual(meta["model_used"], "gemini-3.8-flash")
+        self.assertTrue(meta["model_switched"])
+
+    def test_all_429_reports_google_quota_reason(self):
+        """모든 후보가 429 면 안내 문구 뒤에 quotaMetric·quotaId·limit 과 한도 종류를 붙인다."""
+        body = self._quota_body()
+
+        def fake(url, **kwargs):
+            raise bs.ApiError(bs.http_error_message(429, body), 429, raw=body)
+
+        with mock.patch.object(bs, "http_json", side_effect=fake), mock.patch.object(bs.time, "sleep") as sleep:
+            with self.assertRaises(bs.ApiError) as ctx:
+                bs.call_gemini(self._cfg(), "원고 써줘")
+        sleep.assert_not_called()
+        message = ctx.exception.message
+        self.assertEqual(ctx.exception.status, 429)
+        self.assertTrue(message.startswith(bs.GEMINI_QUOTA_MESSAGE))
+        self.assertIn("quotaMetric=generativelanguage.googleapis.com/generate_content_free_tier_requests", message)
+        self.assertIn("quotaId=GenerateRequestsPerDayPerProjectPerModel-FreeTier", message)
+        self.assertIn("quotaValue=250", message)
+        self.assertIn("일일 한도(RPD)", message)
+        self.assertNotIn("붐빕니다", message)
+        for name in ("gemini-2.5-flash",) + bs.GEMINI_FALLBACK_MODELS:
+            self.assertIn(name, message)
+
+    def test_quota_kind_tells_rpm_rpd_and_zero(self):
+        """분당(RPM)·일일(RPD)·프로젝트 할당량 0 을 바로 구분하고, 잘린 본문도 정규식으로 줍는다."""
+        rpm = bs.ApiError("429", 429, raw=self._quota_body("GenerateRequestsPerMinutePerProjectPerModel-FreeTier", "10"))
+        rpd = bs.ApiError("429", 429, raw=self._quota_body())
+        zero = bs.ApiError("429", 429, raw=self._quota_body("GenerateContentInputTokensPerModelPerMinute-FreeTier", "0"))
+        self.assertIn("분당 한도(RPM)", bs.gemini_quota_detail(rpm)["kind"])
+        self.assertIn("일일 한도(RPD)", bs.gemini_quota_detail(rpd)["kind"])
+        self.assertIn("프로젝트 할당량 0", bs.gemini_quota_detail(zero)["kind"])
+        # 본문이 잘려 JSON 이 깨져도 quotaId·quotaValue 는 본문에서 줍는다
+        broken = bs.ApiError(
+            "429",
+            429,
+            raw='{"error":{"details":[{"violations":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier",'
+            '"quotaValue":"250"',
+        )
+        detail = bs.gemini_quota_detail(broken)
+        self.assertIn("GenerateRequestsPerDay", detail["summary"])
+        self.assertIn("일일 한도(RPD)", detail["kind"])
+
+    def test_configured_fallback_order_is_kept(self):
+        """[API 설정] 의 fallback_models 순서를 그대로 쓰고, 주 모델은 건너뛴다."""
+        cfg = bs.deep_merge(
+            bs.DEFAULT_CONFIG, {"gemini": {"api_key": "K", "model": "m1", "fallback_models": "m2, m1, m3"}}
+        )
+        self.assertEqual(bs.gemini_fallback_chain(cfg, "m1"), ["m2", "m3"])
+        self.assertEqual(bs.gemini_fallback_chain(bs.DEFAULT_CONFIG, "gemini-2.5-flash"), list(bs.GEMINI_FALLBACK_MODELS))
 
 
 class TestPolishReplyToleranceV1017(unittest.TestCase):
@@ -7729,11 +7849,11 @@ class TestNumberedNaverHtmlV1017(unittest.TestCase):
 
 class TestReleaseV1017(unittest.TestCase):
     def test_version_is_1_0_17(self):
-        self.assertEqual(bs.VERSION, "1.0.23")
+        self.assertEqual(bs.VERSION, "1.0.24")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.23", bat)
+        self.assertIn("v1.0.24", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.23", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.24", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
 
     def test_readme_keeps_old_changelog(self):
@@ -8570,7 +8690,7 @@ class TestUiModeWiringV1019(unittest.TestCase):
         html = self.read("index.html")
         for needle in ('id="modeTheme"', 'id="modeGeneral"', 'data-mode="theme"', 'data-mode="general"',
                        'id="modeGuide"', 'id="modeFormat"', 'id="migrateBar"', "🔥 테마·관련주 글",
-                       "📝 일반 경제·투자 글", "v1.0.23"):
+                       "📝 일반 경제·투자 글", "v1.0.24"):
             self.assertIn(needle, html)
 
     def test_app_js_wires_mode_and_pinned_editor(self):
@@ -8583,7 +8703,7 @@ class TestUiModeWiringV1019(unittest.TestCase):
 
     def test_css_has_mode_styles(self):
         css = self.read("style.css")
-        for rule in (".mode-switch", ".mode-btn.on", ".mode-guide", ".notice.migrate", "v1.0.23"):
+        for rule in (".mode-switch", ".mode-btn.on", ".mode-guide", ".notice.migrate", "v1.0.24"):
             self.assertIn(rule, css)
 
 
@@ -8599,7 +8719,7 @@ def _strip_hrefs(html):
 
 class TestReleaseV1020(unittest.TestCase):
     def test_version_is_1_0_20(self):
-        self.assertEqual(bs.VERSION, "1.0.23")
+        self.assertEqual(bs.VERSION, "1.0.24")
 
     def test_pinned_box_is_one_cell_table(self):
         html = bs.md_to_naver(bs.compose_markdown("제목", [], _theme_body(with_box=True)))["html"]
@@ -8766,7 +8886,7 @@ class TestPinnedBoxHttpV1020(unittest.TestCase):
     def test_health_reports_1_0_20(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.23")
+        self.assertEqual(data["version"], "1.0.24")
 
     def test_to_naver_html_renders_pinned_table(self):
         markdown = bs.compose_markdown("핵융합 관련주", [], _theme_body(with_box=True))
@@ -8790,12 +8910,12 @@ class TestReleaseV1021(TempDataCase):
     def test_version_everywhere(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8")
-        self.assertEqual(bs.VERSION, "1.0.23")
-        self.assertIn("# Trader315 Blog Studio v1.0.23", readme)
+        self.assertEqual(bs.VERSION, "1.0.24")
+        self.assertIn("# Trader315 Blog Studio v1.0.24", readme)
         self.assertIn("## 9. v1.0.21 변경 내용", readme)
-        self.assertIn("v1.0.23", bat)
+        self.assertIn("v1.0.24", bat)
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.23", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.24", (ROOT / "web" / name).read_text(encoding="utf-8"))
 
     def test_env_example_num_grounding_by_default(self):
         example = (ROOT / ".env.example").read_text(encoding="utf-8")
@@ -8868,14 +8988,14 @@ class TestReleaseV1022(unittest.TestCase):
         return float(m.group(1))
 
     def test_version_everywhere(self):
-        self.assertEqual(bs.VERSION, "1.0.23")
+        self.assertEqual(bs.VERSION, "1.0.24")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.23", self.read(name))
+            self.assertIn("v1.0.24", self.read(name))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.23", bat)
+        self.assertIn("v1.0.24", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.23", readme)
-        self.assertIn("## 8-1. v1.0.22 변경 내용", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.24", readme)
+        self.assertIn("## 8-2. v1.0.22 변경 내용", readme)
         self.assertIn("## 9. v1.0.21 변경 내용", readme)
 
     def test_export_font_sizes_are_mobile_readable(self):
@@ -9002,7 +9122,7 @@ class TestAutoUpdateV1023(unittest.TestCase):
         self._tmp.cleanup()
 
     # --- 도우미 -----------------------------------------------------------
-    def make_app(self, version="1.0.23"):
+    def make_app(self, version="1.0.24"):
         app = self.tmp / "app"
         (app / "web").mkdir(parents=True)
         (app / "data").mkdir(parents=True)
@@ -9017,9 +9137,9 @@ class TestAutoUpdateV1023(unittest.TestCase):
 
     def make_zip(self, files=None, top="trader315-blog-studio-main", name="main.zip"):
         files = files if files is not None else {
-            "blog_studio.py": "# new studio\nVERSION = \"1.0.24\"\n",
+            "blog_studio.py": "# new studio\nVERSION = \"1.0.25\"\n",
             "auto_update.py": "# new updater\n",
-            "VERSION": "1.0.24\n",
+            "VERSION": "1.0.25\n",
             "README.md": "# readme\n",
             "web/app.js": "// new ui\n",
             "web/style.css": "/* new css */\n",
@@ -9037,10 +9157,10 @@ class TestAutoUpdateV1023(unittest.TestCase):
 
     # --- 버전 비교 ---------------------------------------------------------
     def test_parse_version(self):
-        self.assertEqual(au.parse_version("1.0.23"), (1, 0, 23))
-        self.assertEqual(au.parse_version("v1.0.23\n"), (1, 0, 23))
+        self.assertEqual(au.parse_version("1.0.24"), (1, 0, 24))
+        self.assertEqual(au.parse_version("v1.0.24\n"), (1, 0, 24))
         self.assertEqual(au.parse_version(" 1.2 "), (1, 2, 0))
-        self.assertEqual(au.parse_version("1.0.23-beta"), (1, 0, 23, 0))
+        self.assertEqual(au.parse_version("1.0.24-beta"), (1, 0, 24, 0))
         self.assertEqual(au.parse_version(""), (0, 0, 0))
         self.assertEqual(au.parse_version("abc"), (0, 0, 0))
         self.assertEqual(au.parse_version(None), (0, 0, 0))
@@ -9048,16 +9168,16 @@ class TestAutoUpdateV1023(unittest.TestCase):
     def test_version_compare_is_numeric_not_text(self):
         self.assertTrue(au.is_newer("1.0.10", "1.0.9"))      # 문자열 비교면 False 가 된다
         self.assertTrue(au.is_newer("1.0.100", "1.0.99"))
-        self.assertFalse(au.is_newer("1.0.23", "1.0.23"))
-        self.assertFalse(au.is_newer("1.0.22", "1.0.23"))
+        self.assertFalse(au.is_newer("1.0.24", "1.0.24"))
+        self.assertFalse(au.is_newer("1.0.22", "1.0.24"))
         self.assertTrue(au.is_newer("1.1", "1.0.99"))
-        self.assertFalse(au.is_newer("", "1.0.23"))
+        self.assertFalse(au.is_newer("", "1.0.24"))
 
     def test_local_version_file_then_fallback(self):
-        app = self.make_app("1.0.23")
-        self.assertEqual(au.local_version(app), "1.0.23")
+        app = self.make_app("1.0.24")
+        self.assertEqual(au.local_version(app), "1.0.24")
         (app / "VERSION").unlink()
-        self.assertEqual(au.local_version(app), "1.0.23")     # blog_studio.py 폴백
+        self.assertEqual(au.local_version(app), "1.0.24")     # blog_studio.py 폴백
         (app / "blog_studio.py").write_text("# nothing\n", encoding="utf-8")
         self.assertEqual(au.local_version(app), "")
 
@@ -9074,7 +9194,7 @@ class TestAutoUpdateV1023(unittest.TestCase):
         self.assertEqual(result["status"], "offline")
         self.assertEqual(len(lines), 1)                       # 경고 한 줄
         self.assertIn("그대로", lines[0])
-        self.assertIn("1.0.23", lines[0])
+        self.assertIn("1.0.24", lines[0])
         self.assertEqual(self.snapshot(app), before)          # 파일 하나도 안 바뀜
 
     def test_timeout_is_also_offline(self):
@@ -9114,7 +9234,7 @@ class TestAutoUpdateV1023(unittest.TestCase):
         def bad_download(url, dest, timeout=None):
             raise urllib.error.URLError("connection reset")
 
-        result = au.run(base_dir=app, remote_version="1.0.24", out=lines.append,
+        result = au.run(base_dir=app, remote_version="1.0.25", out=lines.append,
                         timeout=1.0, download=bad_download)
         self.assertEqual(result["status"], "error")
         self.assertIn("그대로", lines[-1])
@@ -9125,16 +9245,16 @@ class TestAutoUpdateV1023(unittest.TestCase):
         app = self.make_app()
         zip_path = self.make_zip()
         lines = []
-        result = au.run(base_dir=app, remote_version="1.0.24", out=lines.append,
+        result = au.run(base_dir=app, remote_version="1.0.25", out=lines.append,
                         timeout=1.0, download=_copy_zip_to(zip_path))
 
         self.assertEqual(result["status"], "updated")
-        self.assertEqual(result["local"], "1.0.24")
+        self.assertEqual(result["local"], "1.0.25")
         self.assertIn("blog_studio.py", result["updated"])
         self.assertIn("web/app.js", result["updated"])
         # 코드는 새 버전으로
         self.assertIn("new studio", (app / "blog_studio.py").read_text(encoding="utf-8"))
-        self.assertEqual((app / "VERSION").read_text(encoding="utf-8").strip(), "1.0.24")
+        self.assertEqual((app / "VERSION").read_text(encoding="utf-8").strip(), "1.0.25")
         self.assertEqual((app / "web" / "app.js").read_text(encoding="utf-8"), "// new ui\n")
         self.assertTrue((app / "web" / "style.css").exists())
         self.assertTrue((app / "README.md").exists())
@@ -9212,19 +9332,19 @@ class TestAutoUpdateV1023(unittest.TestCase):
         app = self.make_app()
         called = []
         lines = []
-        result = au.run(base_dir=app, remote_version="1.0.24", check_only=True,
+        result = au.run(base_dir=app, remote_version="1.0.25", check_only=True,
                         out=lines.append, timeout=1.0,
                         download=lambda *a, **k: called.append(a))
         self.assertEqual(result["status"], "available")
         self.assertEqual(called, [])
-        self.assertEqual(au.local_version(app), "1.0.23")
+        self.assertEqual(au.local_version(app), "1.0.24")
         self.assertEqual(len(lines), 1)
         self.assertIn("1.0.24", lines[0])
 
     def test_same_version_does_nothing(self):
         app = self.make_app()
         called = []
-        result = au.run(base_dir=app, remote_version="1.0.23",
+        result = au.run(base_dir=app, remote_version="1.0.24",
                         out=lambda *_: None, timeout=1.0,
                         download=lambda *a, **k: called.append(a))
         self.assertEqual(result["status"], "same")
@@ -9233,14 +9353,14 @@ class TestAutoUpdateV1023(unittest.TestCase):
     def test_same_version_message_can_be_silenced(self):
         app = self.make_app()
         lines = []
-        au.run(base_dir=app, remote_version="1.0.23", quiet=True,
+        au.run(base_dir=app, remote_version="1.0.24", quiet=True,
                out=lines.append, timeout=1.0)
         self.assertEqual(lines, [])
 
     def test_force_downloads_same_version(self):
         app = self.make_app()
-        zip_path = self.make_zip({"blog_studio.py": "# repaired\n", "VERSION": "1.0.23\n"})
-        result = au.run(base_dir=app, remote_version="1.0.23", force=True,
+        zip_path = self.make_zip({"blog_studio.py": "# repaired\n", "VERSION": "1.0.24\n"})
+        result = au.run(base_dir=app, remote_version="1.0.24", force=True,
                         out=lambda *_: None, timeout=1.0,
                         download=_copy_zip_to(zip_path))
         self.assertEqual(result["status"], "updated")
@@ -9270,7 +9390,7 @@ class TestAutoUpdateV1023(unittest.TestCase):
         def fake_fetch(url, timeout=None):
             seen["url"] = url
             seen["timeout"] = timeout
-            return "1.0.23\n"
+            return "1.0.24\n"
 
         au.run(base_dir=app, fetch=fake_fetch, out=lambda *_: None, timeout=4.0)
         self.assertEqual(seen["url"], au.VERSION_URL)
@@ -9330,23 +9450,24 @@ class TestAutoUpdateLauncherV1023(unittest.TestCase):
 
 
 class TestReleaseV1023(unittest.TestCase):
-    """v1.0.23 — 버전 표기·VERSION 파일·.gitignore·README."""
+    """v1.0.24 — 버전 표기·VERSION 파일·.gitignore·README."""
 
     def read(self, name):
         return (ROOT / name).read_text(encoding="utf-8")
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.23")
-        self.assertEqual(self.read("VERSION").strip(), "1.0.23")
-        self.assertEqual(au.local_version(ROOT), "1.0.23")
+        self.assertEqual(bs.VERSION, "1.0.24")
+        self.assertEqual(self.read("VERSION").strip(), "1.0.24")
+        self.assertEqual(au.local_version(ROOT), "1.0.24")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.23", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.24", (ROOT / "web" / name).read_text(encoding="utf-8"))
         bat = self.read("start_blog_studio.bat")
-        self.assertIn("v1.0.23", bat)
+        self.assertIn("v1.0.24", bat)
         readme = self.read("README.md")
-        self.assertIn("# Trader315 Blog Studio v1.0.23", readme)
-        self.assertIn("## 8. v1.0.23 변경 내용", readme)
-        self.assertIn("## 8-1. v1.0.22 변경 내용", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.24", readme)
+        self.assertIn("## 8. v1.0.24 변경 내용", readme)
+        self.assertIn("## 8-1. v1.0.23 변경 내용", readme)
+        self.assertIn("## 8-2. v1.0.22 변경 내용", readme)
         self.assertIn("Trader315_블로그_스튜디오.bat", readme)
 
     def test_gitignore_blocks_secrets(self):
@@ -9359,4 +9480,4 @@ class TestReleaseV1023(unittest.TestCase):
     def test_health_reports_new_version(self):
         self.assertEqual(bs.APP_NAME, "Trader315 Blog Studio")
         body = json.dumps({"ok": True, "app": bs.APP_NAME, "version": bs.VERSION})
-        self.assertIn('"version": "1.0.23"', body)
+        self.assertIn('"version": "1.0.24"', body)
