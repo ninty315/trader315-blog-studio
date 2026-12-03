@@ -9958,6 +9958,18 @@ class TestGroqV1026(TempDataCase):
         self.assertTrue({"AI_PROVIDER", "GROQ_API_KEY", "GROQ_MODEL"} <= env_keys)
         self.assertIn(("groq", "api_key"), bs.SECRET_FIELDS)
 
+    def test_global_backup_env_carries_groq_settings(self):
+        """~/.trader315 백업의 .env 에도 AI_PROVIDER·GROQ_API_KEY·GROQ_MODEL 이 들어간다."""
+        global_dir = Path(self.tmp.name) / "global"
+        with mock.patch.object(bs, "GLOBAL_DATA_DIR", global_dir), \
+                mock.patch.object(bs, "global_sync_active", return_value=True):
+            bs.update_config({"ai": {"provider": "groq"}, "groq": {"api_key": "gsk_BACKUP", "model": "openai/gpt-oss-20b"}})
+        backed = (global_dir / ".env").read_text(encoding="utf-8")
+        self.assertIn("AI_PROVIDER=groq", backed)
+        self.assertIn("GROQ_API_KEY=gsk_BACKUP", backed)
+        self.assertIn("GROQ_MODEL=openai/gpt-oss-20b", backed)
+        self.assertTrue((global_dir / "config.json").exists())
+
     def test_status_payload_reports_groq_and_ai(self):
         bs.update_config({"ai": {"provider": "auto"}, "groq": {"api_key": "gsk_TEST"}})
         status = bs.status_payload()
