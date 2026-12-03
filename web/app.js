@@ -1753,7 +1753,7 @@
       box.innerHTML = titles.map(function (t, i) {
         return '<button type="button" class="title-opt' + (i === 0 ? ' on' : '') + '" data-title="' + esc(t) + '">' +
           '<span class="t-no">' + (i + 1) + '</span>' + esc(t) +
-          '<span class="t-len">' + String(t).replace(/\s+/g, ' ').trim().length + '자</span></button>';
+          '<span class="t-len" aria-hidden="true">' + String(t).replace(/\s+/g, ' ').trim().length + '자</span></button>';
       }).join('');
       $('titleInput').value = titles[0];
       state.titleIndex = 0;
