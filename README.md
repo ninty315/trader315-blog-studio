@@ -339,7 +339,16 @@ python -m unittest discover -s tests -v
   - `python auto_update.py --force` — 같은 버전이어도 다시 받기 (파일이 깨졌을 때 복구)
   - `BLOG_STUDIO_NO_AUTO_UPDATE=1` — 자동 업데이트 끄기
 
-**② 깃허브 저장소 공개 + 비밀 파일 차단**
+**② 다음 버전을 낼 때 (배포 순서)**
+
+1. 코드를 고치고 `blog_studio.py` 의 `VERSION` 과 `VERSION` 파일을 **함께** 올립니다. (예: 둘 다 `1.0.24`)
+2. `python -m unittest tests.test_blog_studio` 로 전체 테스트가 통과하는지 확인합니다.
+3. `python build_zip.py` 로 `downloads/Trader315_BlogStudio_v1.0.24.zip` 을 만듭니다.
+4. 깃허브에 올립니다 — `git add -A && git commit -m "v1.0.24 …" && git push`
+5. 그다음에 스튜디오를 켜면 (`start_blog_studio.bat`) 자동으로 새 버전을 받아 옵니다. (이미 켜 둔 창이 있으면 창을 닫고 다시 켜야 새 코드로 뜸니다)
+- 깃허브에 올라가는 것은 코드뿐입니다. `.env`·`data/` 는 `.gitignore` 가 막고, `git status` 에도 나타나지 않습니다.
+
+**③ 깃허브 저장소 공개 + 비밀 파일 차단**
 
 - `.gitignore` 로 `.env` · `data/` · `__pycache__/` · `*.pyc` · `*.log` · `.DS_Store` 를 막았습니다. `.env.example` 만 예시로 올라갑니다.
 - 커밋 전에 `git status`·`git ls-files` 로 `.env`·`data/` 가 추적되지 않는 것을 확인했습니다.
