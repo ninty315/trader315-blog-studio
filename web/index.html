@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trader315 Blog Studio</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">T315</span>
+    <div class="brand-text">
+      <h1>Trader315 Blog Studio <small>v1.0.23</small></h1>
+      <p>키워드 분석 → 내 스타일 학습 → 종목 수치 → AI 원고 → 썸네일 이미지 → 1초 복붙 → 내부 링크 지도</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="usage" id="usageBar"></div>
+    <div class="market" id="marketTag">–</div>
+    <button class="btn" id="btnLinkMapJump" type="button">🔗 링크 지도</button>
+    <button class="btn" id="btnSettings" type="button">API 설정</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="notice" id="noticeBar" hidden></div>
+  <!-- v1.0.19) ~/.trader315 에서 설정·API 키를 자동으로 불러왔을 때 알리는 배너 -->
+  <div class="notice migrate" id="migrateBar" hidden></div>
+
+  <!-- 0. 정책·거시 빅이슈 속보 (v1.0.5 / v1.0.6 힌트 정리) ----------------------------- -->
+  <section class="card macro" id="cardMacro">
+    <div class="card-head">
+      <h2><span class="step macro-step">🚨</span> 정책·거시 빅이슈 속보</h2>
+      <span class="hint" id="macroMeta">국무회의·금융위·공매도·연준 — 밤사이 정책 뉴스를 4갈래로 모아 굵직한 이슈만 봅니다</span>
+    </div>
+    <div class="macro-bar">
+      <button class="btn sm primary" id="btnMacroRefresh" type="button">지금 새로고침</button>
+      <span class="macro-state" id="macroState">자동 감지 준비 중…</span>
+      <span class="macro-time" id="macroTime">마지막 확인 –</span>
+      <span class="macro-auto" id="macroAuto">자동 감지 ON (15분마다)</span>
+    </div>
+    <div class="macro-queries" id="macroQueries"></div>
+    <div class="macro-grid" id="macroGrid"></div>
+    <div class="warnbox" id="macroWarnings" hidden></div>
+  </section>
+
+  <!-- 1. 키워드 ------------------------------------------------------- -->
+  <section class="card" id="cardKeyword">
+    <div class="card-head">
+      <h2><span class="step">1</span> 키워드 &amp; 상위 1~3위 분석</h2>
+      <span class="hint" id="kwSummary">키워드를 넣고 [분석]을 누르세요</span>
+    </div>
+    <div class="hotbar">
+      <button class="btn sm" id="btnHotIssues" type="button">오늘 핫이슈 불러오기</button>
+      <span class="hotinfo" id="hotInfo">[오늘 증시·경제 핫이슈 5선] 오늘 뉴스에서 5개를 뽑습니다 — 버튼을 누르세요</span>
+    </div>
+    <div class="chips hot" id="hotChips"></div>
+    <div class="row">
+      <input id="kwInput" class="input grow" type="text" placeholder="주제 또는 메인 키워드 (예: 로봇테마주, 코스피 반토막, 증안펀드)" autocomplete="off">
+      <button class="btn primary" id="btnAnalyze" type="button">분석</button>
+    </div>
+    <div class="chips" id="pickChips"></div>
+    <div class="warnbox" id="kwWarnings" hidden></div>
+
+    <div class="split">
+      <div class="pane">
+        <h3>세부 키워드 <small>· 행을 클릭하면 주제로 선택됩니다</small></h3>
+        <div class="kwbar">
+          <button class="btn sm" id="kwSortRel" type="button">관련도순</button>
+          <button class="btn sm" id="kwSortVol" type="button">검색량순</button>
+          <span class="kwfilter" id="kwFilterNote"></span>
+          <button class="btn sm" id="kwToggleHidden" type="button" hidden>제외된 키워드 보기</button>
+        </div>
+        <div class="tablewrap">
+          <table class="tbl" id="kwTable">
+            <thead>
+              <tr>
+                <th>키워드</th>
+                <th class="num">PC</th>
+                <th class="num">모바일</th>
+                <th class="num">합계</th>
+                <th class="num">문서수</th>
+                <th class="num">경쟁률</th>
+                <th>경쟁</th>
+              </tr>
+            </thead>
+            <tbody id="kwRows">
+              <tr class="empty"><td colspan="7">아직 분석 전입니다.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="pane">
+        <h3>네이버 블로그 상위 1~3위 <small>· 구조 참고용</small></h3>
+        <div class="posts" id="topPosts">
+          <p class="muted">키워드를 분석하면 여기에 1~3위 글이 나옵니다.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="newsbox" id="newsBox" hidden>
+      <h3>네이버 뉴스 최신 <small>· AI 원고에 사실·맥락으로 함께 들어갑니다</small></h3>
+      <div class="news-list" id="newsList"></div>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <!-- 2. 스타일 ----------------------------------------------------- -->
+    <section class="card" id="cardStyles">
+      <div class="card-head">
+        <h2><span class="step">2</span> 내 스타일 관리</h2>
+        <span class="hint" id="styleCount">0개</span>
+      </div>
+      <p class="desc">직접 쓴 글 <b>.txt / .md</b>를 올리면 말투·문단 길이·소제목 방식을 그대로 따라 씁니다. 체크한 글만 학습에 들어갑니다.</p>
+      <div class="row learn-row">
+        <input id="learnUrl" class="input grow" type="text" placeholder="내 블로그 글 주소 → 구조 그대로 학습 (예: https://blog.naver.com/trader315/224488798480)" autocomplete="off">
+        <button class="btn" id="btnLearnUrl" type="button">이 글 학습</button>
+      </div>
+      <p class="hint" id="learnStatus">주소를 넣으면 인용구·사진 위치·링크·볼드까지 살려서 data/styles 에 .md 로 저장합니다.</p>
+      <div class="drop" id="styleDrop" role="button" tabindex="0">
+        <b>여기에 글 파일을 끌어다 놓거나 클릭</b>
+        <span>여러 개 한 번에 올릴 수 있어요 (.txt · .md · cp949 OK)</span>
+      </div>
+      <input type="file" id="styleFile" accept=".txt,.md,.markdown,text/plain,text/markdown" multiple hidden>
+      <div class="style-list" id="styleList"></div>
+
+      <!-- v1.0.15) 내 말투 DNA 추출 — 과거 글 문장을 베끼지 않고 '문체 규칙'만 뽑아 쓴다 -->
+      <div class="dna-field" id="dnaField">
+        <div class="label-row">
+          <span class="label">🧬 내 말투 DNA <small>· 과거 글 문장은 버리고 문체 규칙만 뽑습니다</small></span>
+          <button class="btn sm primary" id="btnStyleDna" type="button">내 말투 DNA 추출</button>
+        </div>
+        <p class="hint" id="dnaStatus">직접 쓴 글을 아래에 붙여넣고(1~5편) 버튼을 누르면 ① 종결어미 비율 ② 문장 길이·줄바꿈 리듬 ③ 전환어·입버릇 ④ 안 쓰는 표현을 8~12줄 규칙으로 뽑아 저장합니다. 비워 두면 위 [내 스타일] 글에서 자동으로 골라 씁니다.</p>
+        <textarea id="dnaInput" class="input dna-input" rows="5" placeholder="직접 쓴 글 1~5편을 붙여넣으세요. 비워 두면 위에 올린 내 스타일 글에서 자동으로 읽습니다."></textarea>
+        <textarea id="dnaResult" class="input dna-result" rows="8" placeholder="추출된 말투 DNA 규칙 — 직접 고쳐도 됩니다"></textarea>
+        <div class="row dna-row">
+          <button class="btn sm" id="btnDnaSave" type="button">규칙 저장</button>
+          <span class="hint grow" id="dnaSaved">아직 뽑은 말투 DNA가 없습니다.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 종목 ------------------------------------------------------- -->
+    <section class="card" id="cardStocks">
+      <div class="card-head">
+        <h2><span class="step">3</span> 종목 수치 (글 쓰는 시점)</h2>
+        <span class="hint" id="stockHint">API 키 없이 바로 됩니다</span>
+      </div>
+      <p class="desc">종목명 또는 6자리 코드를 쉼표로 구분해 넣으세요. 현재가·등락률·시총을 네이버 금융에서 그대로 가져오고, <b>거래대금은 최근 1개월(20~22거래일) 중 가장 컸던 날</b>의 값으로 보여줍니다. <b>한 번에 최대 25개</b>까지 됩니다.</p>
+      <div class="row">
+        <input id="stockInput" class="input grow" type="text" placeholder="로보티즈, 레인보우로보틱스, 삼현 (또는 테마명만: 2차전지, 로봇, 반도체)" autocomplete="off">
+        <button class="btn" id="btnStocks" type="button">현재 시세 가져오기</button>
+      </div>
+      <div class="row related-row">
+        <button class="btn primary" id="btnRelatedStocks" type="button">🔍 관련주 자동 찾기</button>
+        <span class="hint grow" id="relatedHint">①번 키워드나 위 입력창의 테마명(2차전지·로봇·반도체·화장품)으로 최대 20개 종목을 찾아 시세를 붙입니다.</span>
+      </div>
+      <div class="warnbox" id="stockErrors" hidden></div>
+      <div class="tablewrap">
+        <table class="tbl" id="stockTable">
+          <thead>
+            <tr>
+              <th>종목</th>
+              <th class="num">현재가</th>
+              <th class="num">등락률</th>
+              <th class="num">시총</th>
+              <th class="num">거래대금 <small>(1개월 최대)</small></th>
+              <th>기준</th>
+            </tr>
+          </thead>
+          <tbody id="stockRows">
+            <tr class="empty"><td colspan="6">아직 가져온 시세가 없습니다.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint" id="stockBlockInfo"></p>
+    </section>
+  </div>
+
+  <!-- v1.0.18) 종목 차트 + 재무제표 (실데이터 · 이미지 복사) ----------------- -->
+  <section class="card" id="cardStockDetail">
+    <div class="card-head">
+      <h2><span class="step sd-step">📊</span> 종목 차트 · 재무제표 <small class="sd-head-sub">실데이터 1년 일봉 + 13개 핵심 항목</small></h2>
+      <span class="hint" id="sdMeta">종목명 또는 6자리 코드를 넣으면 바로 나옵니다</span>
+    </div>
+    <div class="sd-searchrow">
+      <div class="sd-searchbox">
+        <span class="sd-lens">⌕</span>
+        <input id="sdInput" class="sd-input" type="text" placeholder="종목명 / 코드 (예: 삼성전자, 005930, NHN)" autocomplete="off">
+      </div>
+      <button class="btn primary" id="btnSdSearch" type="button">차트 · 재무제표 보기</button>
+      <button class="btn" id="btnSdRefresh" type="button" title="저장된 5분 캐시를 무시하고 네이버 금융에서 다시 받습니다">↻ 새로고침</button>
+      <span class="hint grow" id="sdSearchHint">③번 시세 표에서 종목 이름을 눌러도 바로 열립니다.</span>
+    </div>
+    <div class="sd-chips" id="sdChips"></div>
+
+    <div class="sd-empty" id="sdEmpty">
+      <b>아직 종목을 고르지 않았습니다.</b>
+      위에 종목명을 넣거나, ③번 표에서 종목을 누르면 최근 1년 일봉 차트와 13개 재무제표가 나옵니다.
+    </div>
+
+    <div class="sd-body" id="sdBody" hidden>
+      <div class="sd-stockline">
+        <div class="sd-stock-id">
+          <b id="sdName">–</b>
+          <span class="sd-code" id="sdCode"></span>
+          <span class="sd-market" id="sdMarket"></span>
+        </div>
+        <div class="sd-quote">
+          <b id="sdPrice">–</b>
+          <span id="sdChange"></span>
+          <span class="sd-asof" id="sdAsOf"></span>
+        </div>
+      </div>
+
+      <div class="sd-cols">
+        <!-- 왼쪽: 차트 -->
+        <div class="sd-panel" id="sdChartPanel">
+          <div class="sd-panel-head">
+            <div>
+              <h3>최근 1년 일봉 <span class="sd-sub">20일선 · 거래량</span></h3>
+              <p class="sd-caption">네이버 금융 실제 일봉 · 마우스를 올리면 그날 시/고/저/종가</p>
+            </div>
+            <div class="sd-actions">
+              <button class="btn sd-copy-btn" type="button" data-sd-copy="chart">📋 이미지 복사</button>
+              <button class="btn sd-save-btn" type="button" data-sd-save="chart">💾 PNG 저장</button>
+            </div>
+          </div>
+          <div class="sd-canvas-wrap" id="sdCanvasWrap">
+            <canvas id="sdChart" role="img" aria-label="최근 1년 일봉 캔들 차트"></canvas>
+          </div>
+          <div class="sd-chart-tools">
+            <button class="btn sd-tool" id="sdLineMode" type="button" aria-pressed="false">━ 수평선 그리기</button>
+            <button class="btn sd-tool" id="sdLineClear" type="button">선 지우기</button>
+            <span class="sd-tool-hint" id="sdDrawStatus">수평선 모드에서 차트를 누르면 그 가격에 선이 그어집니다. 선을 다시 누르면 지워집니다.</span>
+          </div>
+          <div class="sd-stats" id="sdStats"></div>
+        </div>
+
+        <!-- 오른쪽: 재무제표 -->
+        <div class="sd-panel" id="sdFinPanel">
+          <div class="sd-panel-head">
+            <div>
+              <h3>주요 재무제표 <span class="sd-sub">13개 핵심 항목</span></h3>
+              <p class="sd-caption" id="sdFinCaption">연간 4열 + 분기 4열 · (E)는 컨센서스 예상치</p>
+            </div>
+            <div class="sd-actions">
+              <button class="btn sd-copy-btn" type="button" data-sd-copy="finance">📋 이미지 복사</button>
+              <button class="btn sd-save-btn" type="button" data-sd-save="finance">💾 PNG 저장</button>
+            </div>
+          </div>
+          <div class="sd-tablewrap">
+            <table class="sd-fintable" id="sdFinTable">
+              <thead>
+                <tr class="sd-groups">
+                  <th rowspan="2" class="sd-item">주요 재무정보</th>
+                  <th colspan="4" class="sd-group-a">연간</th>
+                  <th colspan="4" class="sd-group-q">분기</th>
+                </tr>
+                <tr class="sd-periods" id="sdPeriods"></tr>
+              </thead>
+              <tbody id="sdFinRows">
+                <tr><td colspan="9" class="sd-table-empty">종목을 고르면 여기에 13개 항목이 나옵니다.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="sd-note sd-swipe">← 좁은 화면에서는 표를 좌우로 밀어서 보세요. 위 [이미지 복사]를 누르면 표 전체가 한 장으로 복사됩니다.</p>
+          <p class="sd-note" id="sdFinNote">– 는 미공시 · ROE/PER는 ROE÷PER 계산값</p>
+        </div>
+      </div>
+      <p class="sd-source" id="sdSource"></p>
+    </div>
+  </section>
+
+  <div class="grid-gen">
+    <!-- 4. 생성 ------------------------------------------------------- -->
+    <section class="card" id="cardGenerate">
+      <div class="card-head">
+        <h2><span class="step">4</span> AI 원고 생성</h2>
+        <span class="hint" id="genHint">Gemini</span>
+      </div>
+      <!-- v1.0.19) 글 모드 — 테마·관련주 / 일반 경제·투자 : 프롬프트·구조·체크리스트가 완전히 나뉜다 -->
+      <div class="mode-field">
+        <div class="mode-switch" role="tablist" aria-label="글 모드 선택">
+          <button class="mode-btn on" id="modeTheme" type="button" role="tab" data-mode="theme" aria-selected="true">🔥 테마·관련주 글</button>
+          <button class="mode-btn" id="modeGeneral" type="button" role="tab" data-mode="general" aria-selected="false">📝 일반 경제·투자 글</button>
+        </div>
+        <p class="mode-guide" id="modeGuide">최신 뉴스 + 과거 흐름으로 도입 → <b>비교표 없이</b> 전 종목을 <b>1. 2. 3.</b> 번호 소제목으로 하나씩 → 마무리·고정 엔딩 → 맨 하단 📌 3대 칼럼 박스.</p>
+        <ol class="mode-format" id="modeFormat"></ol>
+      </div>
+      <label class="field memo-field">
+        <span class="label">내 생각 · 꼭 들어갈 내용 (전업투자자 관점)</span>
+        <textarea id="memoInput" class="input memo" rows="7" placeholder="예) 증안펀드 10조는 사실 거래대금 대비 적은 금액이다. 고수들은 뉴스보다 차트 기준을 본다 등 넣고 싶은 생각을 편하게 적으세요."></textarea>
+        <span class="memo-hint">여기 쓴 내용이 원고의 <b>최우선 핵심 논지</b>로 프롬프트 맨 앞에 들어갑니다. 길게 쓸수록 원고에 그대로 살아납니다.</span>
+      </label>
+      <!-- v1.0.15) '내 생각' 이슈를 실제 뉴스로 먼저 확인 -->
+      <div class="row issue-news-row">
+        <button class="btn sm" id="btnIssueNews" type="button">🔎 적은 이슈 뉴스 찾아보기</button>
+        <span class="hint grow" id="issueNewsStatus">원고 생성 때도 실제 기사를 먼저 찾아 넣습니다. 버튼을 누르면 어떤 기사가 잡히는지 먼저 볼 수 있습니다.</span>
+      </div>
+      <div class="issue-news-list" id="issueNewsList"></div>
+
+      <!-- v1.0.12) 글 설계도(제목·구조) 추천 + 수정·배치·추가 통합 입력 -->
+      <div class="field plan-field">
+        <div class="label-row">
+          <span class="label">글 설계도 <small>· 제목 3안과 배치를 먼저 추천받기 (선택)</small></span>
+          <button class="btn sm" id="btnPlan" type="button">✨ 제목·글 구조 먼저 추천받기</button>
+        </div>
+        <div class="plan-box" id="planBox" hidden>
+          <p class="plan-warn" id="planWarn" hidden></p>
+          <div class="plan-sec-label">후킹 제목 3안 <small>누르면 대표 제목으로 잡힙니다</small></div>
+          <div class="plan-titles" id="planTitles"></div>
+          <div class="plan-sec-label">추천 글 구조 <small>표·리스크·(Q&A) 배치</small></div>
+          <ol class="plan-steps" id="planSteps"></ol>
+          <div class="plan-sec-label">내 스토리 넣을 자리 <small>다른 블로그와 차별화되는 지점</small></div>
+          <ul class="plan-story" id="planStory"></ul>
+          <p class="plan-note-line" id="planNoteLine"></p>
+        </div>
+        <label class="plan-input-wrap">
+          <span class="plan-input-label">수정·배치·추가 내용을 한 칸에 <small>제목 선택 + 위치 변경 + 넣고 싶은 이야기</small></span>
+          <textarea id="planNote" class="input plan-note-input" rows="3" placeholder="예) 제목 2번으로 하고, 표는 중간으로 옮겨. 3번 섹션에 어제 장 마감 후 호가창 보면서 느낀 점이랑 작년에 보안주 눌림목 탔던 이야기도 넣어줘."></textarea>
+        </label>
+        <p class="hint" id="planStatus">비워 두면 추천 구조 그대로 원고를 씁니다. 설계도 없이 바로 [AI 원고 생성]도 그대로 됩니다.</p>
+      </div>
+      <div class="field">
+        <div class="label-row">
+          <span class="label">내부 링크 (글 중간에 넣을 기존 글)</span>
+          <span class="mini" id="linkCount">0개</span>
+        </div>
+        <div class="link-tools">
+          <button class="btn xs" id="btnLinkSync" type="button">내 블로그 글 지금 불러오기</button>
+          <span class="sync-info" id="linkSyncInfo">내 블로그 글을 아직 확인하지 않았습니다.</span>
+        </div>
+        <div class="link-list" id="linkList"></div>
+      </div>
+      <!-- v1.0.14) 하단 Q&A는 필요할 때만 — 기본은 넣지 않음 -->
+      <div class="field faq-field">
+        <div class="label-row">
+          <span class="label">하단 Q&A (자주 묻는 질문)</span>
+          <span class="mini" id="faqHint">기본: 넣지 않음</span>
+        </div>
+        <select id="faqMode" class="input select">
+          <option value="none" selected>넣지 않음 (기본)</option>
+          <option value="auto">필요시 AI 판단</option>
+          <option value="always">꼭 넣기</option>
+        </select>
+        <span class="hint">모든 글 끝에 Q&A가 붙던 것을 없앴습니다. 필요할 때만 켜세요.</span>
+      </div>
+      <div class="gen-summary" id="genSummary"></div>
+      <button class="btn primary big" id="btnGenerate" type="button">AI 원고 생성</button>
+      <p class="hint" id="genStatus">1~3단계를 채우고 누르면 제목 3안 + 본문 + 태그 15개 + 썸네일 문구 2안이 나옵니다.</p>
+    </section>
+
+    <!-- 5. 결과 ------------------------------------------------------- -->
+    <section class="card" id="cardResult">
+      <div class="card-head">
+        <h2><span class="step">5</span> 원고 결과</h2>
+        <span class="hint" id="charCount">0자</span>
+      </div>
+
+      <div class="field">
+        <span class="label">제목 (3안 중 선택하거나 직접 수정)</span>
+        <div class="titles" id="titleOptions"></div>
+        <input id="titleInput" class="input" type="text" placeholder="제목을 선택하거나 직접 입력하세요">
+      </div>
+
+      <div class="field" id="thumbField" hidden>
+        <div class="label-row">
+          <span class="label">썸네일 문구 2안 <small>· 카드를 누르면 이미지가 복사됩니다</small></span>
+          <span class="mini" id="thumbHint"></span>
+        </div>
+        <!-- v1.0.7) 내 차트 배경 합성 (선택) -->
+        <div class="thumb-bg">
+          <div class="thumb-bg-drop" id="thumbBgDrop" role="button" tabindex="0">
+            <b>내 차트 배경 얹기 <span class="tb-opt">(선택 · 이 영역에 Ctrl+V 또는 파일 선택)</span></b>
+            <span class="tb-state" id="thumbBgState">배경 없음 · 다크 네이비 카드</span>
+          </div>
+          <input type="file" id="thumbBgFile" accept="image/*" hidden>
+          <button class="btn sm ghost" id="btnThumbBgClear" type="button">배경 지우기</button>
+        </div>
+        <div class="thumbs thumb-canvas-grid" id="thumbOptions"></div>
+        <p class="hint" id="thumbFootHint">1000×1000 PNG 로 만들어집니다. 카드를 누르거나 [🖼️ 이미지 복사] → 네이버 에디터에서 Ctrl+V.<br>
+        키움 HTS 차트는 <b>Win + Shift + S</b> 로 캡처한 뒤 위 칸에서 Ctrl+V 하면 문구가 차트 위에 얹힙니다.</p>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <span class="label">본문 (마크다운 · 고쳐서 바로 복붙)</span>
+          <span class="mini" id="bodyMeta"></span>
+        </div>
+        <textarea id="bodyInput" class="input body" spellcheck="false" placeholder="AI 원고가 여기에 나옵니다. 직접 쓴 글을 붙여넣어도 1초 복붙이 됩니다."></textarea>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <span class="label">태그 <b id="tagCount">0</b></span>
+          <button class="btn sm ghost" id="btnCopyTags" type="button">태그 한 번에 복사</button>
+        </div>
+        <input id="tagsInput" class="input" type="text" placeholder="태그를 쉼표로 구분 (15개 권장)">
+        <div class="chips tags" id="tagChips"></div>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <span class="label">🔍 팩트·시세 검증</span>
+          <span class="mini" id="factScore">원고를 만들면 자동으로 검증합니다</span>
+        </div>
+        <div class="fact-badge" id="factBadge" hidden></div>
+        <div class="fact-list" id="factList"></div>
+        <div class="fact-actions">
+          <button class="btn sm" id="btnFactCheck" type="button">🔍 본문 팩트 검증</button>
+          <button class="btn sm warn" id="btnFactFix" type="button" hidden>✨ 모순 문장 AI 보정</button>
+        </div>
+        <p class="hint" id="factHint">본문에 나온 종목까지 네이버 금융 실측 시총·최근 1개월 최대 거래대금과 대조하고, 등락률과 반대 방향으로 쓴 문장을 잡아냅니다. 숫자는 실측값으로 바로 고칩니다.</p>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <span class="label">홈판 발행 체크리스트</span>
+          <span class="mini" id="checkScore">본문을 넣으면 자동 점검합니다</span>
+        </div>
+        <div class="checklist" id="checkList"></div>
+        <div class="polish-row">
+          <button class="btn sm" id="btnPolish" type="button">✨ 걸린 항목 자동 다듬기</button>
+          <span class="hint" id="polishHint">! 로 걸린 AI 클리셰·교과서 어미·과거 글 복사·미검증 수치를 한 번에 고쳐 본문을 바꿉니다. 표·종목·구조는 건드리지 않습니다.</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary big" id="btnCopy" type="button">네이버 에디터용 1초 복붙 (Ctrl+Enter)</button>
+        <button class="btn" id="btnPreview" type="button">미리보기</button>
+        <button class="btn" id="btnSaveMd" type="button">.md 저장</button>
+      </div>
+      <p class="hint" id="copyHint">복붙 후 📷/📉 표시 자리에 사진을 넣고 그 줄만 지우면 끝입니다.</p>
+
+      <div class="previewwrap" id="previewBox" hidden></div>
+    </section>
+  </div>
+
+  <!-- 7. 내부 링크 지도 & 역연결 도우미 (v1.0.8) ------------------------- -->
+  <section class="card linkmap" id="cardLinkMap">
+    <div class="card-head">
+      <h2><span class="step lm-step">🔗</span> 내부 링크 지도 &amp; 역연결 도우미</h2>
+      <span class="hint" id="lmHeadHint">머릿속 지도 대신 버튼 한 번 — 과거 글 어디에 넣을지, 맨 아래 모음은 무엇으로 채울지</span>
+    </div>
+
+    <div class="lm-bar">
+      <button class="btn primary" id="btnLmScan" type="button">블로그 글 전체 스캔 / 새로고침</button>
+      <select id="lmScanLimit" class="input select lm-limit" title="스캔할 글 수">
+        <option value="10">최근 10개</option>
+        <option value="20">최근 20개</option>
+        <option value="30" selected>최근 30개</option>
+        <option value="50">최근 50개</option>
+      </select>
+      <label class="lm-force" title="켜면 저장된 캐시를 무시하고 모든 글 본문을 다시 받습니다 (스캔이 느려집니다)">
+        <input type="checkbox" id="lmForce"> 본문까지 다시 읽기
+      </label>
+      <div class="lm-progress">
+        <div class="lm-pbar" id="lmPbar"><i></i></div>
+        <span id="lmProgress">아직 스캔하지 않았습니다. [블로그 글 전체 스캔] 을 눌러 주세요.</span>
+      </div>
+      <span class="lm-time" id="lmTime"></span>
+    </div>
+
+    <div class="lm-stats" id="lmStats"></div>
+    <div class="warnbox" id="lmWarnings" hidden></div>
+
+    <div class="tablewrap lm-tablewrap">
+      <table class="tbl lm-table" id="lmTable">
+        <thead>
+          <tr>
+            <th>글 제목</th>
+            <th>작성일</th>
+            <th class="num">나가는 링크</th>
+            <th class="num">들어오는 링크</th>
+            <th>상태</th>
+            <th>원문</th>
+          </tr>
+        </thead>
+        <tbody id="lmRows">
+          <tr class="empty"><td colspan="6">[블로그 글 전체 스캔] 을 누르면 내 글과 링크 연결 상태가 나옵니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="lm-target">
+      <div class="lm-srcbar">
+        <span class="lm-srclabel">엮을 글</span>
+        <button class="btn sm lm-src on" type="button" data-lm-src="list">최신 글에서 고르기</button>
+        <button class="btn sm lm-src" type="button" data-lm-src="editor">④번 에디터 글</button>
+        <button class="btn sm lm-src" type="button" data-lm-src="manual">직접 입력</button>
+        <span class="hint grow" id="lmTargetInfo">위 목록에서 글을 고르거나, ④번 에디터 글을 그대로 씁니다.</span>
+      </div>
+
+      <div class="lm-pickrow" id="lmPickRow">
+        <select id="lmPostSelect" class="input select grow">
+          <option value="">(스캔하면 내 글 목록이 나옵니다)</option>
+        </select>
+        <button class="btn sm" id="btnLmPick" type="button">이 글 엮기</button>
+      </div>
+
+      <div class="lm-fields">
+        <input id="lmTitle" class="input" type="text" placeholder="새 글 제목 (예: 재무제표 보는 법, 3분이면 끝)" autocomplete="off">
+        <input id="lmKeywords" class="input" type="text" placeholder="핵심 키워드 (쉼표): 재무제표, 재무제표 보는 법, ROE, 부채비율" autocomplete="off">
+        <input id="lmUrl" class="input" type="text" placeholder="(발행했으면) 내 블로그 글 주소 — 넣으면 멘트에 링크까지 붙습니다" autocomplete="off">
+        <textarea id="lmBody" class="input lm-body" rows="3" placeholder="(선택) 새 글 본문을 붙여넣으면 이 글 안의 삽입 위치까지 짚어줍니다."></textarea>
+      </div>
+
+      <div class="row lm-runrow">
+        <button class="btn primary big" id="btnLmAnalyze" type="button">내부 링크 연결 점검</button>
+        <label class="lm-ai" title="키가 있을 때만 동작합니다"><input type="checkbox" id="lmUseAi" checked> Gemini로 문맥·삽입 위치 다듬기</label>
+      </div>
+      <p class="hint" id="lmAnalyzeHint">내일 ‘재무제표 보는 법’을 쓰고 이 버튼을 누르면, 과거 글 어느 소제목·문단 뒤에 넣으면 좋은지 + 1초 복사 멘트를 띄웁니다.</p>
+    </div>
+
+    <div class="lm-results" id="lmResults" hidden>
+      <div class="lm-result-head">
+        <h3>① 과거 글 → 이 글 <small>역연결 추천 · 넣을 자리와 멘트</small></h3>
+        <span class="mini" id="lmRevCount"></span>
+      </div>
+      <div class="lm-cards" id="lmReverse"></div>
+
+      <h3>② 이 글 → 과거 글 <small>본문에 언급할 자리</small></h3>
+      <div class="lm-cards" id="lmForward"></div>
+
+      <div class="lm-box" id="lmBox">
+        <div class="label-row">
+          <span class="label">📌 함께 보면 좋은 글 블록 <small>· 새 글 맨 아래에</small></span>
+          <button class="btn sm" id="btnLmCopyBox" type="button">모음 박스 1초 복사</button>
+          <button class="btn sm ghost" id="btnLmAppendBox" type="button">④번 본문 맨 아래에 붙이기</button>
+        </div>
+        <pre id="lmBoxPreview"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 사진 --------------------------------------------------------- -->
+  <section class="card" id="cardPhotos">
+    <div class="card-head">
+      <h2><span class="step">6</span> 무료 사진 3장</h2>
+      <span class="hint" id="photoHint">Unsplash / Pexels</span>
+    </div>
+    <div class="row">
+      <input id="photoQuery" class="input grow" type="text" placeholder="사진 검색어 (영어가 잘 나옵니다: robot arm, semiconductor, stock chart)">
+      <select id="photoSource" class="input select">
+        <option value="auto">자동</option>
+        <option value="unsplash">Unsplash</option>
+        <option value="pexels">Pexels</option>
+      </select>
+      <button class="btn" id="btnPhotos" type="button">사진 찾기</button>
+    </div>
+    <div class="photo-grid" id="photoGrid"></div>
+  </section>
+
+  <p class="footnote">API 키·원고·사용량은 이 PC의 <code>data/</code> 폴더와 <code>~/.trader315</code> 백업 폴더에만 저장됩니다. 외부로 보내지 않습니다.</p>
+</main>
+
+<!-- 설정 모달 -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h2>API 설정</h2>
+      <button class="btn sm ghost" id="btnCloseSettings" type="button">닫기</button>
+    </div>
+    <p class="desc">키는 <code>data/config.json</code> 에만 저장됩니다. 일부만 넣어도 되고, 없는 기능만 안내가 뜹니다.</p>
+    <div id="settingsBody"></div>
+    <div class="modal-foot">
+      <span class="hint" id="settingsStatus"></span>
+      <button class="btn primary" id="btnSaveSettings" type="button">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

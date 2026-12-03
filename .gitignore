@@ -1,0 +1,32 @@
+# Trader315 Blog Studio — 깃허브에 올리면 안 되는 것들
+# (public 저장소입니다. API 키·원고·사용 기록은 절대 커밋하지 않습니다)
+
+# 1) 개인 API 키·설정 — .env.example 만 예시로 올린다
+.env
+.env.*
+!.env.example
+
+# 2) 사용자 데이터 — 원고·학습 글·시세 캐시·사용량·링크 기록
+data/
+
+# 3) 파이썬 실행 흔적
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+build/
+dist/
+
+# 4) 로그·임시 파일·배포 zip
+*.log
+*.tmp
+*.bak
+*.zip
+
+# 5) OS·에디터
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
