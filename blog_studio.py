@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Trader315 Blog Studio v1.0.26
+Trader315 Blog Studio v1.0.27
 ===========================
 네이버 블로그(blog.naver.com/trader315) 전용 로컬 원고 스튜디오.
 
@@ -249,6 +249,14 @@ Trader315 Blog Studio v1.0.26
      기본은 `openai/gpt-oss-120b`, 예비는 `openai/gpt-oss-20b`·`qwen/qwen3.8-27b` 입니다.
      설정에 예전 이름이 남아 있으면 새 모델로 바꿔 부릅니다.
    - `.env`·`~/.trader315` 백업에 `AI_PROVIDER`·`GROQ_API_KEY`·`GROQ_MODEL` 이 함께 들어갑니다.
+37) 빈 폴더가 ~/.trader315 의 키를 지우던 문제 수정 (v1.0.27) : 빈 폴더에서 처음 켜면 자동 링크
+   동기화가 `data/config.json` 의 links 만 채우는데, 그것만으로 '설정 있음'으로 판단해
+   `mirror_to_global()` 이 ~/.trader315 의 config.json·.env 를 빈 값으로 덮어썼습니다.
+   - 이제 '설정 있음'은 **API 키(SECRET_FIELDS)·말투 DNA·.env 의 키 값**만 보고 판단합니다.
+     (`config_has_secrets_or_style()` · `env_has_secrets()` · `settings_have_keys()`)
+   - 이 폴더에 키가 없고 ~/.trader315 에 키가 있으면 덮어쓰지 않고 **복원**합니다.
+   - `mirror_to_global()`·`sync_env_file()`·`migrate_grounding_setting()` 는 기존 ~/.trader315 의
+     키·말투를 빈 값으로 지우지 않습니다 (`_copy_config_safely()` · `_copy_env_safely()`).
 """
 
 from __future__ import annotations
@@ -277,7 +285,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Trader315 Blog Studio"
-VERSION = "1.0.26"
+VERSION = "1.0.27"
 DEFAULT_PORT = 8766
 KST = timezone(timedelta(hours=9))
 USER_AGENT = (
@@ -461,6 +469,15 @@ SECRET_FIELDS = [
     ("unsplash", "access_key"),
     ("pexels", "api_key"),
 ]
+
+# v1.0.27) SECRET_FIELDS 가 .env 에서 쓰는 키 이름. '.env' 는 빈 키·기본값(GEMINI_MODEL,
+#  BLOG_ID, 각종 한도)까지 전부 적어 두므로, '값이 있는 줄이 하나라도 있으면 설정 있음'으로
+#  보면 새 폴더도 언제나 '설정 있음'이 되어 ~/.trader315 를 빈 값으로 덮어썼다.
+SECRET_ENV_KEYS = tuple(
+    env_key
+    for section, field, env_key in ENV_MAP
+    if (section, field) in set(SECRET_FIELDS)
+)
 
 
 def normalize_article_mode(value, default=ARTICLE_MODE_THEME):
@@ -870,11 +887,12 @@ def sync_env_file(cfg):
         with open(ENV_PATH, "w", encoding="utf-8") as f:
             f.write(build_env_text(cfg))
         # v1.0.19) .env 도 ~/.trader315 에 함께 백업
+        # v1.0.27) 단, 키가 빈 .env 로 ~/.trader315 의 키를 지우지는 않는다
         if global_sync_active():
             paths = _global_paths()
             try:
                 paths["dir"].mkdir(parents=True, exist_ok=True)
-                _copy_file(ENV_PATH, paths["env"])
+                _copy_env_safely(ENV_PATH, paths["env"])
             except OSError:
                 pass
         return True
@@ -1334,6 +1352,39 @@ def _copy_file(src, dst):
         return False
 
 
+def _copy_config_safely(src, dst):
+    """config.json 복사 — 기존 파일의 API 키·말투를 빈 설정으로 덮어쓰지 않는다 (v1.0.27).
+
+    지금 폴더에 자동 동기화된 links 만 있고 API 키·말투가 없는데 ~/.trader315 에는 있으면
+    통째로 덮어쓰지 않고 False 를 돌려준다(복원 경로가 대신 처리한다).
+    """
+    src, dst = Path(src), Path(dst)
+    if not src.exists():
+        return False
+    if dst.exists() and not _same_file(src, dst):
+        old_cfg = load_json(dst, {})
+        new_cfg = load_json(src, {})
+        if config_has_secrets_or_style(old_cfg) and not config_has_secrets_or_style(new_cfg):
+            return False
+    return _copy_file(src, dst)
+
+
+def _copy_env_safely(src, dst):
+    """'.env' 복사 — 기존 파일의 API 키를 빈 .env 로 덮어쓰지 않는다 (v1.0.27)."""
+    src, dst = Path(src), Path(dst)
+    if not src.exists():
+        return False
+    if dst.exists() and not _same_file(src, dst):
+        try:
+            old_env = parse_env(decode_text_bytes(dst.read_bytes()))
+            new_env = parse_env(decode_text_bytes(src.read_bytes()))
+        except OSError:
+            return False
+        if env_has_secrets(old_env) and not env_has_secrets(new_env):
+            return False
+    return _copy_file(src, dst)
+
+
 def _style_files(directory):
     try:
         return sorted(
@@ -1343,14 +1394,50 @@ def _style_files(directory):
         return []
 
 
+def config_has_secrets_or_style(raw):
+    """config.json 에 API 키·말투 DNA 가 실제로 들어 있는지 (v1.0.27).
+
+    자동 동기화된 links·기본 핀 링크는 '사용자 설정'으로 치지 않는다. 이 구분이 없으면
+    빈 폴더에서 링크만 동기화돼도 '설정 있음'이 되어 ~/.trader315 의 키가 지워졌다.
+    """
+    if not isinstance(raw, dict):
+        return False
+    for section, field in SECRET_FIELDS:
+        values = raw.get(section)
+        if isinstance(values, dict) and str(values.get(field) or "").strip():
+            return True
+    style = raw.get("style")
+    if isinstance(style, dict) and str(style.get("dna") or "").strip():
+        return True
+    return False
+
+
+def env_has_secrets(env):
+    """'.env' 에 API 키 값이 실제로 들어 있는지 (v1.0.27).
+
+    GEMINI_MODEL·BLOG_ID·한도처럼 앱이 스스로 적어 두는 기본값은 빼고, 진짜 키만 본다.
+    """
+    if not isinstance(env, dict):
+        return False
+    for env_key in SECRET_ENV_KEYS:
+        if str(env.get(env_key) or "").strip():
+            return True
+    return False
+
+
+def settings_have_keys(raw, env):
+    """이 폴더(또는 ~/.trader315)에 꼭 남겨야 할 '진짜 설정'이 있는지 (v1.0.27).
+
+    API 키(config·.env) 또는 말투 DNA 만 센다. 자동 동기화된 links 는 세지 않는다.
+    """
+    return config_has_secrets_or_style(raw) or env_has_secrets(env)
+
+
 def config_has_user_data(raw):
     """config.json 이 '빈 기본 템플릿'이 아니라 실제로 쓴 설정인지."""
     if not isinstance(raw, dict):
         return False
-    for section, field in SECRET_FIELDS:
-        if str((raw.get(section) or {}).get(field) or "").strip():
-            return True
-    if str(((raw.get("style") or {}).get("dna")) or "").strip():
+    if config_has_secrets_or_style(raw):
         return True
     links = raw.get("links")
     if isinstance(links, list) and links:
@@ -1381,7 +1468,11 @@ def env_has_user_data(env):
 
 
 def mirror_to_global():
-    """현재 폴더의 설정·.env·스타일·사용량을 ~/.trader315 로 미러링한다."""
+    """현재 폴더의 설정·.env·스타일·사용량을 ~/.trader315 로 미러링한다.
+
+    v1.0.27) API 키·말투가 없는 상태로 ~/.trader315 의 키·말투를 지우지 않는다.
+    (빈 폴더가 켜지면서 링크만 동기화된 상태에서 백업을 통째로 날리지 않도록)
+    """
     if not global_sync_active():
         return {"backed_up": [], "global_dir": ""}
     paths = _global_paths()
@@ -1390,9 +1481,9 @@ def mirror_to_global():
     except OSError:
         return {"backed_up": [], "global_dir": str(paths["dir"])}
     backed = []
-    if _copy_file(CONFIG_PATH, paths["config"]):
+    if _copy_config_safely(CONFIG_PATH, paths["config"]):
         backed.append("config.json")
-    if _copy_file(ENV_PATH, paths["env"]):
+    if _copy_env_safely(ENV_PATH, paths["env"]):
         backed.append(".env")
     for src in _style_files(STYLES_DIR):
         if _copy_file(src, paths["styles"] / src.name):
@@ -1450,9 +1541,13 @@ def find_sibling_backup_dir():
 def migrate_global_data(force=False):
     """기동 시 ~/.trader315 ↔ 현재 폴더를 맞춘다.
 
-    1) 현재 폴더가 비어 있고(새 zip) ~/.trader315 에 설정이 있으면 → 자동 복원
+    1) 현재 폴더에 API 키·말투가 없고 ~/.trader315 에 있으면 → 자동 복원 (v1.0.27)
     2) ~/.trader315 도 비어 있으면 → 옆의 이전 버전 폴더에서 찾아와 채운다
-    3) 현재 폴더에 설정이 있으면 → ~/.trader315 로 자동 백업
+    3) 현재 폴더에 설정이 있으면 → ~/.trader315 로 자동 백업 (빈 값으로는 안 덮어쓴다)
+
+    v1.0.27) '이 폴더가 비었는지'를 자동 동기화된 links 로 판단하지 않는다. 예전에는
+    빈 폴더에서 링크만 동기화돼도 '설정 있음'이 되어, ~/.trader315 의 키·.env 를
+    빈 값으로 덮어썼다.
     """
     global _MIGRATION_REPORT
     paths = _global_paths()
@@ -1476,7 +1571,8 @@ def migrate_global_data(force=False):
 
     local_cfg = load_json(CONFIG_PATH, {})
     local_env = read_env_file()
-    local_blank = not (config_has_user_data(local_cfg) or env_has_user_data(local_env))
+    # v1.0.27) API 키·말투만 본다 — 자동 동기화된 links 는 '설정 있음'이 아니다
+    local_has_keys = settings_have_keys(local_cfg, local_env)
 
     global_cfg = load_json(paths["config"], {}) if paths["config"].exists() else {}
     try:
@@ -1484,6 +1580,7 @@ def migrate_global_data(force=False):
     except OSError:
         global_env = {}
     global_meaningful = bool(config_has_user_data(global_cfg) or env_has_user_data(global_env))
+    global_has_keys = settings_have_keys(global_cfg, global_env)
 
     if not global_meaningful:
         sibling = find_sibling_backup_dir()
@@ -1510,12 +1607,14 @@ def migrate_global_data(force=False):
                 global_meaningful = bool(
                     config_has_user_data(global_cfg) or env_has_user_data(global_env)
                 )
+                global_has_keys = settings_have_keys(global_cfg, global_env)
 
-    if local_blank and global_meaningful:
+    if (not local_has_keys) and global_has_keys:
+        # v1.0.27) 이 폴더에 API 키가 없으면 지우지 않고 ~/.trader315 에서 '복원'한다.
         restored = []
-        if config_has_user_data(global_cfg) and _copy_file(paths["config"], CONFIG_PATH):
+        if config_has_user_data(global_cfg) and _copy_config_safely(paths["config"], CONFIG_PATH):
             restored.append("data/config.json")
-        if env_has_user_data(global_env) and _copy_file(paths["env"], ENV_PATH):
+        if env_has_user_data(global_env) and _copy_env_safely(paths["env"], ENV_PATH):
             restored.append(".env")
         restored.extend(_restore_styles(paths["styles"]))
         report["used"] = bool(restored)

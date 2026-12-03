@@ -1,4 +1,4 @@
-/* Trader315 Blog Studio v1.0.26 — UI */
+/* Trader315 Blog Studio v1.0.27 — UI */
 (function () {
   'use strict';
 

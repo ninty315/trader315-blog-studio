@@ -1,4 +1,4 @@
-# Trader315 Blog Studio v1.0.26
+# Trader315 Blog Studio v1.0.27
 
 네이버 블로그 `blog.naver.com/trader315` 전용 **로컬 원고 스튜디오**입니다.
 정책·거시 빅이슈 속보 → 오늘 핫이슈 → 키워드 분석 → 내 글 원클릭 학습 → 종목 수치 → AI 원고(내 생각 반영) → 썸네일 이미지(차트 배경 합성·클릭 복사) → 홈판 체크리스트 → **1초 복붙**까지 한 화면에서 끝납니다.
@@ -11,10 +11,10 @@
 
 ## 1. 실행
 
-1. 압축을 풀어 원하는 폴더에 둡니다. (예: `C:\Trader315_BlogStudio_v1.0.26`)
+1. 압축을 풀어 원하는 폴더에 둡니다. (예: `C:\Trader315_BlogStudio_v1.0.27`)
    - 이전 폴더에 **그대로 덮어써도** 됩니다. `data/` 와 `.env` 는 그대로 두면 API 키·학습 글이 유지됩니다.
 2. **`start_blog_studio.bat`** (또는 `Trader315_블로그_스튜디오.bat`) 을 더블클릭합니다.
-   - 켤 때마다 **깃허브에서 새 버전을 먼저 확인**합니다. 새 버전이 있으면 코드만 자동으로 받아 오고, 없거나 인터넷이 막히면 한 줄 안내만 남기고 그대로 켜집니다. ([8-3. v1.0.23 변경 내용](#8-3-v1023-변경-내용))
+   - 켤 때마다 **깃허브에서 새 버전을 먼저 확인**합니다. 새 버전이 있으면 코드만 자동으로 받아 오고, 없거나 인터넷이 막히면 한 줄 안내만 남기고 그대로 켜집니다. ([8-4. v1.0.23 변경 내용](#8-4-v1023-변경-내용))
 3. 검은 창이 뜨고 브라우저가 자동으로 `http://127.0.0.1:8766` 을 엽니다.
 4. 끌 때는 검은 창에서 `Ctrl+C` 를 누르거나 창을 닫으면 됩니다.
 
@@ -337,7 +337,25 @@ python -m unittest discover -s tests -v
 
 ---
 
-## 8. v1.0.26 변경 내용
+## 8. v1.0.27 변경 내용
+
+**① 빈 폴더가 켜지면서 `~/.trader315` 의 API 키·설정을 지우던 문제를 고쳤습니다 (중요)**
+
+- 증상: 새 zip 을 풀어 처음 켰다가 `~/.trader315` 에 두었던 `.env`·`config.json` 이 **빈 값**으로 바뀌어, 집·사무실 PC 의 API 키가 사라졌습니다.
+- 원인: 빈 폴더에서 처음 켜면 자동 링크 동기화가 `data/config.json` 의 `links` 만 채웁니다. 그런데 `config_has_user_data()` 가 `links` 가 기본값과 다르기만 해도 '설정 있음'으로 판단해, `migrate_global_data()` 가 복원 대신 `mirror_to_global()` 을 실행해 빈 `config.json`·`.env` 로 `~/.trader315` 를 덮어썼습니다. `.env` 도 `GEMINI_MODEL`·`BLOG_ID`·각종 한도 같은 기본값 줄만 있어도 '설정 있음'으로 봤습니다.
+- 고친 내용:
+  - '설정 있음' 판단을 **API 키(`SECRET_FIELDS`)·말투 DNA·`.env` 의 키 값**만 보도록 바꿨습니다. (`config_has_secrets_or_style()` · `env_has_secrets()` · `settings_have_keys()`) 자동 동기화된 `links`·기본 핀 링크는 세지 않습니다.
+  - 이 폴더에 키가 없고 `~/.trader315` 에 키가 있으면 **덮어쓰지 않고 복원**합니다. (`migrate_global_data()`)
+  - `mirror_to_global()` · `sync_env_file()` · `migrate_grounding_setting()` 는 기존 `~/.trader315` 의 키·말투를 빈 값으로 **지우지 않습니다**. (`_copy_config_safely()` · `_copy_env_safely()`)
+  - 이 폴더에 진짜 키가 있으면 예전처럼 그대로 백업됩니다.
+- 이미 키가 지워진 PC 는 **[API 설정]** 에서 키를 다시 넣고 저장해 주세요. 저장하면 `~/.trader315` 에 다시 백업됩니다.
+
+- **버전**: `v1.0.27` (`blog_studio.py` `VERSION`, `VERSION` 파일, 화면 상단, README, 실행 bat 2개, `app.js`·`style.css` 머리글). `data/`·`.env`·`~/.trader315` 는 그대로 씁니다.
+- **회귀 테스트**: `TestGlobalDataWipeGuardV1027` — 자동 동기화된 `links` 만 있는 폴더를 '설정 있음'으로 보지 않는지, 빈 폴더에서 켜도 `~/.trader315` 의 `.env`·`config.json` 키가 살아 있는지, 반대로 `~/.trader315` 에 키가 있으면 이 폴더로 복원되는지, `mirror_to_global()`·`sync_env_file()`·`migrate_grounding_setting()` 이 빈 값으로 백업을 지우지 않는지, 진짜 키가 있을 때는 예전처럼 백업되는지를 검사합니다.
+- **테스트**(직접): `python -m unittest tests.test_blog_studio.TestGlobalDataWipeGuardV1027 -v`
+- **배포**: 코드를 깃허브 `ninty315/trader315-blog-studio` `main` 에 올리면, 사용자 PC 는 스튜디오를 켜는 `start_blog_studio.bat` 이 `auto_update.py` 로 `VERSION` 을 비교해 코드만 자동으로 받아 옵니다. (`.env`·`data/` 는 그대로)
+
+## 8-1. v1.0.26 변경 내용
 
 **① Groq 무료 API 를 두 번째 AI 엔진으로 붙였습니다**
 
@@ -364,7 +382,7 @@ python -m unittest discover -s tests -v
 - **테스트**(직접): `python -m unittest tests.test_blog_studio.TestGroqV1026 -v`
 - **배포**: 코드를 깃허브 `ninty315/trader315-blog-studio` `main` 에 올리면, 사용자 PC 는 스튜디오를 켜는 `start_blog_studio.bat` 이 `auto_update.py` 로 `VERSION` 을 비교해 코드만 자동으로 받아 옵니다. (`.env`·`data/` 는 그대로)
 
-## 8-1. v1.0.25 변경 내용
+## 8-2. v1.0.25 변경 내용
 
 **① 실행 bat 을 Windows 에서 바로 열리게 고쳤습니다 — 순수 ASCII + CRLF**
 
@@ -381,7 +399,7 @@ python -m unittest discover -s tests -v
 - **테스트**(직접): `python -m unittest tests.test_blog_studio.TestBatLineEndingsV1025 -v`
 - **배포**: 코드를 깃허브 `ninty315/trader315-blog-studio` `main` 에 올리면, 사용자 PC 는 스튜디오를 켜는 `start_blog_studio.bat` 이 `auto_update.py` 로 `VERSION` 을 비교해 코드만 자동으로 받아 옵니다. (`.env`·`data/` 는 그대로)
 
-## 8-2. v1.0.24 변경 내용
+## 8-3. v1.0.24 변경 내용
 
 **① HTTP 429 일 때 다른 모델로 자동 전환 — 같은 모델 재시도는 하지 않습니다**
 
@@ -405,7 +423,7 @@ python -m unittest discover -s tests -v
 - **테스트**(직접): `python -m unittest tests.test_blog_studio.TestGeminiQuotaFailoverV1024 -v`
 - **배포**: 코드를 깃허브 `ninty315/trader315-blog-studio` `main` 에 올리면, 사용자 PC 는 스튜디오를 켜는 `start_blog_studio.bat` 이 `auto_update.py` 로 `VERSION` 을 비교해 코드만 자동으로 받아 옵니다. (`.env`·`data/` 는 그대로)
 
-## 8-3. v1.0.23 변경 내용
+## 8-4. v1.0.23 변경 내용
 
 **① 깃허브 자동 업데이트 — 새 버전 zip 을 다시 풀지 않아도 됩니다**
 
@@ -443,7 +461,7 @@ python -m unittest discover -s tests -v
 - **회귀 테스트**: `TestAutoUpdateV1023` — 버전 파싱·비교(`1.0.9 < 1.0.10`)·오프라인 폴백(경고 한 줄, 파일 그대로)·`.env`/`data/` 보존 덮어쓰기·보호 파일 건너뛰기·경로 탈출 차단·`--check`·`--force`·배치의 실행 순서(`auto_update.py` → `blog_studio.py`)·`VERSION` 파일과 `blog_studio.py` 의 값 일치를 검사합니다.
 - **테스트**(직접): `python -m unittest tests.test_blog_studio -v`, 자동 업데이트만: `python -m unittest tests.test_blog_studio.TestAutoUpdateV1023 -v`
 
-## 8-4. v1.0.22 변경 내용
+## 8-5. v1.0.22 변경 내용
 
 **① 차트·재무제표 복사 이미지 — 블로그 모바일에서 읽히는 크기로**
 

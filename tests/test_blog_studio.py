@@ -941,7 +941,7 @@ class TestHttpApi(TempDataCase):
         status, data = self.json_call("/api/health")
         self.assertEqual(status, 200)
         self.assertEqual(data["version"], bs.VERSION)
-        self.assertEqual(data["version"], "1.0.26")
+        self.assertEqual(data["version"], "1.0.27")
 
     def test_static_app_js_serves_thumbnail_code(self):
         status, headers, raw = self.call("/app.js")
@@ -2341,7 +2341,7 @@ class TestUiAssets(unittest.TestCase):
     def test_version_matches(self):
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.26")
+        self.assertEqual(bs.VERSION, "1.0.27")
 
 
 # ---------------------------------------------------------------------------
@@ -2956,9 +2956,9 @@ class TestUiAssetsV105(unittest.TestCase):
         self.assertIn(".macro-grid", css)
         self.assertIn(".macro-card", css)
         self.assertIn(".macro-auto.on", css)
-        self.assertIn("v1.0.26", css)
+        self.assertIn("v1.0.27", css)
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.26", bat)
+        self.assertIn("v1.0.27", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("정책·거시 빅이슈 속보", readme)
@@ -3242,7 +3242,7 @@ class TestUiAssetsV106(unittest.TestCase):
     def test_version_label_is_current(self):
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.26")
+        self.assertEqual(bs.VERSION, "1.0.27")
 
 
 # ---------------------------------------------------------------------------
@@ -3319,12 +3319,12 @@ class TestUiAssetsV107(unittest.TestCase):
         self.assertIn(".thumb-canvas-grid", css)
         self.assertIn(".thumb-bg-drop", css)
         self.assertIn("aspect-ratio:1/1", css)
-        self.assertIn("v1.0.26", css)
+        self.assertIn("v1.0.27", css)
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.26")
+        self.assertEqual(bs.VERSION, "1.0.27")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.26", bat)
+        self.assertIn("v1.0.27", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("내 차트 배경 얹기", readme)
@@ -4078,7 +4078,7 @@ class TestLinkMapHttp(unittest.TestCase):
     def test_health_is_current_version(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.26")
+        self.assertEqual(data["version"], "1.0.27")
 
     def test_linkmap_get_and_status(self):
         status, data = self.call("/api/linkmap")
@@ -4145,9 +4145,9 @@ class TestUiAssetsV108(unittest.TestCase):
         css = self.read("style.css")
         for token in (".card.linkmap", ".lm-pbar", ".lm-card", ".lm-badge.orphan", ".lm-box"):
             self.assertIn(token, css)
-        self.assertIn("v1.0.26", css)
+        self.assertIn("v1.0.27", css)
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.26", bat)
+        self.assertIn("v1.0.27", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("내부 링크 지도", readme)
@@ -4596,7 +4596,7 @@ class TestFactApiV1010(unittest.TestCase):
     def test_health_is_1_0_10(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.26")
+        self.assertEqual(data["version"], "1.0.27")
 
     def test_verify_facts_endpoint(self):
         quote = fact_quote()
@@ -5675,13 +5675,13 @@ class TestReleaseV1014(unittest.TestCase):
     """v1.0.14) 버전 표기가 앱·화면·README·bat 에 모두 같게 박혔는지."""
 
     def test_version_is_bumped_everywhere(self):
-        self.assertEqual(bs.VERSION, "1.0.26")
+        self.assertEqual(bs.VERSION, "1.0.27")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.26", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.27", (ROOT / "web" / name).read_text(encoding="utf-8"))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.26", bat)
+        self.assertIn("v1.0.27", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.26", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
         self.assertIn("## 14. v1.0.16 변경 내용", readme)
         self.assertIn("## 15. v1.0.15 변경 내용", readme)
@@ -6194,10 +6194,10 @@ class TestUiAssetsV1014(unittest.TestCase):
         esprima.parseScript(self.read("app.js"))
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.26")
-        self.assertIn("v1.0.26", self.read("index.html"))
-        self.assertIn("v1.0.26", self.read("app.js"))
-        self.assertIn("v1.0.26", self.read("style.css"))
+        self.assertEqual(bs.VERSION, "1.0.27")
+        self.assertIn("v1.0.27", self.read("index.html"))
+        self.assertIn("v1.0.27", self.read("app.js"))
+        self.assertIn("v1.0.27", self.read("style.css"))
 
 
 # ---------------------------------------------------------------------------
@@ -7334,13 +7334,13 @@ class TestPolishUiV1016(unittest.TestCase):
         self.assertIn("renderChecklist(r.checklist", js)
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.26")
+        self.assertEqual(bs.VERSION, "1.0.27")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.26", self.read(name))
+            self.assertIn("v1.0.27", self.read(name))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.26", bat)
+        self.assertIn("v1.0.27", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.26", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
 
 
@@ -7859,11 +7859,11 @@ class TestNumberedNaverHtmlV1017(unittest.TestCase):
 
 class TestReleaseV1017(unittest.TestCase):
     def test_version_is_1_0_17(self):
-        self.assertEqual(bs.VERSION, "1.0.26")
+        self.assertEqual(bs.VERSION, "1.0.27")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.26", bat)
+        self.assertIn("v1.0.27", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.26", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
 
     def test_readme_keeps_old_changelog(self):
@@ -8700,7 +8700,7 @@ class TestUiModeWiringV1019(unittest.TestCase):
         html = self.read("index.html")
         for needle in ('id="modeTheme"', 'id="modeGeneral"', 'data-mode="theme"', 'data-mode="general"',
                        'id="modeGuide"', 'id="modeFormat"', 'id="migrateBar"', "🔥 테마·관련주 글",
-                       "📝 일반 경제·투자 글", "v1.0.26"):
+                       "📝 일반 경제·투자 글", "v1.0.27"):
             self.assertIn(needle, html)
 
     def test_app_js_wires_mode_and_pinned_editor(self):
@@ -8713,7 +8713,7 @@ class TestUiModeWiringV1019(unittest.TestCase):
 
     def test_css_has_mode_styles(self):
         css = self.read("style.css")
-        for rule in (".mode-switch", ".mode-btn.on", ".mode-guide", ".notice.migrate", "v1.0.26"):
+        for rule in (".mode-switch", ".mode-btn.on", ".mode-guide", ".notice.migrate", "v1.0.27"):
             self.assertIn(rule, css)
 
 
@@ -8729,7 +8729,7 @@ def _strip_hrefs(html):
 
 class TestReleaseV1020(unittest.TestCase):
     def test_version_is_1_0_20(self):
-        self.assertEqual(bs.VERSION, "1.0.26")
+        self.assertEqual(bs.VERSION, "1.0.27")
 
     def test_pinned_box_is_one_cell_table(self):
         html = bs.md_to_naver(bs.compose_markdown("제목", [], _theme_body(with_box=True)))["html"]
@@ -8896,7 +8896,7 @@ class TestPinnedBoxHttpV1020(unittest.TestCase):
     def test_health_reports_1_0_20(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.26")
+        self.assertEqual(data["version"], "1.0.27")
 
     def test_to_naver_html_renders_pinned_table(self):
         markdown = bs.compose_markdown("핵융합 관련주", [], _theme_body(with_box=True))
@@ -8920,12 +8920,12 @@ class TestReleaseV1021(TempDataCase):
     def test_version_everywhere(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8")
-        self.assertEqual(bs.VERSION, "1.0.26")
-        self.assertIn("# Trader315 Blog Studio v1.0.26", readme)
+        self.assertEqual(bs.VERSION, "1.0.27")
+        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
         self.assertIn("## 9. v1.0.21 변경 내용", readme)
-        self.assertIn("v1.0.26", bat)
+        self.assertIn("v1.0.27", bat)
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.26", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.27", (ROOT / "web" / name).read_text(encoding="utf-8"))
 
     def test_env_example_num_grounding_by_default(self):
         example = (ROOT / ".env.example").read_text(encoding="utf-8")
@@ -8999,14 +8999,14 @@ class TestReleaseV1022(unittest.TestCase):
         return float(m.group(1))
 
     def test_version_everywhere(self):
-        self.assertEqual(bs.VERSION, "1.0.26")
+        self.assertEqual(bs.VERSION, "1.0.27")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.26", self.read(name))
+            self.assertIn("v1.0.27", self.read(name))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.26", bat)
+        self.assertIn("v1.0.27", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.26", readme)
-        self.assertIn("## 8-4. v1.0.22 변경 내용", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
+        self.assertIn("## 8-5. v1.0.22 변경 내용", readme)
         self.assertIn("## 9. v1.0.21 변경 내용", readme)
 
     def test_export_font_sizes_are_mobile_readable(self):
@@ -9467,19 +9467,19 @@ class TestReleaseV1023(unittest.TestCase):
         return (ROOT / name).read_text(encoding="utf-8")
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.26")
-        self.assertEqual(self.read("VERSION").strip(), "1.0.26")
-        self.assertEqual(au.local_version(ROOT), "1.0.26")
+        self.assertEqual(bs.VERSION, "1.0.27")
+        self.assertEqual(self.read("VERSION").strip(), "1.0.27")
+        self.assertEqual(au.local_version(ROOT), "1.0.27")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.26", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.27", (ROOT / "web" / name).read_text(encoding="utf-8"))
         bat = self.read("start_blog_studio.bat")
-        self.assertIn("v1.0.26", bat)
+        self.assertIn("v1.0.27", bat)
         readme = self.read("README.md")
-        self.assertIn("# Trader315 Blog Studio v1.0.26", readme)
-        self.assertIn("## 8. v1.0.26 변경 내용", readme)
-        self.assertIn("## 8-2. v1.0.24 변경 내용", readme)
-        self.assertIn("## 8-3. v1.0.23 변경 내용", readme)
-        self.assertIn("## 8-4. v1.0.22 변경 내용", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
+        self.assertIn("## 8. v1.0.27 변경 내용", readme)
+        self.assertIn("## 8-3. v1.0.24 변경 내용", readme)
+        self.assertIn("## 8-4. v1.0.23 변경 내용", readme)
+        self.assertIn("## 8-5. v1.0.22 변경 내용", readme)
         self.assertIn("Trader315_블로그_스튜디오.bat", readme)
 
     def test_gitignore_blocks_secrets(self):
@@ -9492,7 +9492,7 @@ class TestReleaseV1023(unittest.TestCase):
     def test_health_reports_new_version(self):
         self.assertEqual(bs.APP_NAME, "Trader315 Blog Studio")
         body = json.dumps({"ok": True, "app": bs.APP_NAME, "version": bs.VERSION})
-        self.assertIn('"version": "1.0.26"', body)
+        self.assertIn('"version": "1.0.27"', body)
 
 
 # ---------------------------------------------------------------------------
@@ -9550,7 +9550,7 @@ class TestBatLineEndingsV1025(unittest.TestCase):
         # 업데이트 실패로 스튜디오 실행이 끊기면 안 된다
         between = text[text.index("python auto_update.py"):text.index("python blog_studio.py")]
         self.assertNotIn("exit /b", between)
-        self.assertIn("v1.0.26", text)
+        self.assertIn("v1.0.27", text)
         self.assertIn("chcp 65001", text)
 
     def test_start_bat_still_has_python_check_and_error(self):
@@ -10028,15 +10028,202 @@ class TestGroqV1026(TempDataCase):
 
     def test_release_version_and_docs(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertEqual(bs.VERSION, "1.0.26")
-        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.26")
+        self.assertEqual(bs.VERSION, "1.0.27")
+        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.27")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.26", (ROOT / "web" / name).read_text(encoding="utf-8"))
-        self.assertIn("v1.0.26", (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8"))
-        self.assertIn("# Trader315 Blog Studio v1.0.26", readme)
-        self.assertIn("## 8. v1.0.26 변경 내용", readme)
+            self.assertIn("v1.0.27", (ROOT / "web" / name).read_text(encoding="utf-8"))
+        self.assertIn("v1.0.27", (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8"))
+        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
+        self.assertIn("## 8. v1.0.27 변경 내용", readme)
         self.assertIn("Groq", readme)
         example = (ROOT / ".env.example").read_text(encoding="utf-8")
         self.assertIn("AI_PROVIDER=", example)
         self.assertIn("GROQ_API_KEY=", example)
         self.assertIn("GROQ_MODEL=", example)
+
+
+# ---------------------------------------------------------------------------
+# v1.0.27) 빈 폴더가 ~/.trader315 의 API 키·설정을 지우던 문제
+#   - 빈 폴더에서 처음 켜면 자동 링크 동기화가 data/config.json 의 links 만 채운다.
+#   - 그 링크만 보고 '설정 있음'으로 판단해 ~/.trader315 를 빈 값으로 덮어썼다.
+# ---------------------------------------------------------------------------
+
+DEFAULT_ONLY_KEY = "GLOBAL_KEY_V1027"
+
+
+class TestGlobalDataWipeGuardV1027(TempDataCase):
+    """자동 동기화된 links 는 '설정 있음'이 아니다 — ~/.trader315 의 키를 지우지 않는다."""
+
+    def _global(self):
+        path = Path(self.tmp.name) / "global"
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+    def _auto_synced_local(self, url="https://blog.naver.com/trader315/224500000001"):
+        """빈 폴더에서 처음 켰을 때의 상태: links 만 채워진 config + 기본값만 든 .env."""
+        cfg = json.loads(json.dumps(bs.DEFAULT_CONFIG, ensure_ascii=False))
+        cfg["links"] = [{"title": "새로 쓴 글", "url": url}]
+        bs.save_json(bs.CONFIG_PATH, cfg)
+        bs.sync_env_file(cfg)
+        return cfg
+
+    def _global_with_keys(self):
+        g = self._global()
+        bs.save_json(
+            g / "config.json",
+            {
+                "gemini": {"api_key": DEFAULT_ONLY_KEY},
+                "groq": {"api_key": "GLOBAL_GROQ_V1027"},
+                "links": [{"title": "옛 글", "url": "https://blog.naver.com/trader315/999"}],
+            },
+        )
+        (g / ".env").write_text(
+            "GEMINI_API_KEY=%s\nGROQ_API_KEY=GLOBAL_GROQ_V1027\n" % DEFAULT_ONLY_KEY,
+            encoding="utf-8",
+        )
+        return g
+
+    # --- 판단 기준 ---------------------------------------------------------
+
+    def test_auto_synced_links_are_not_user_settings(self):
+        cfg = self._auto_synced_local()
+        # 자동 동기화된 links 는 '쓴 설정'으로 치지 않는다
+        self.assertFalse(bs.config_has_secrets_or_style(cfg))
+        self.assertFalse(bs.settings_have_keys(cfg, bs.read_env_file()))
+        # 예전 판단(링크까지 포함)은 그대로 True — 옆 폴더 찾기·설정 표시용
+        self.assertTrue(bs.config_has_user_data(cfg))
+
+    def test_default_env_values_are_not_secrets(self):
+        cfg = json.loads(json.dumps(bs.DEFAULT_CONFIG, ensure_ascii=False))
+        env = bs.parse_env(bs.build_env_text(cfg))
+        self.assertTrue(env.get("GEMINI_MODEL"))  # 기본값은 .env 에 적힌다
+        self.assertTrue(env.get("BLOG_ID"))
+        self.assertFalse(bs.env_has_secrets(env))  # 그래도 '키'는 아니다
+        self.assertTrue(bs.env_has_secrets({"GEMINI_API_KEY": "K"}))
+        self.assertTrue(bs.env_has_secrets({"GROQ_API_KEY": "K"}))
+        self.assertTrue(bs.env_has_secrets({"NAVER_CLIENT_SECRET": "K"}))
+        self.assertFalse(bs.env_has_secrets({"NAVER_CLIENT_ID": "only-id"}))
+
+    def test_style_dna_counts_as_settings(self):
+        cfg = {"style": {"dna": "짧은 문장으로 쓴다"}}
+        self.assertTrue(bs.config_has_secrets_or_style(cfg))
+        self.assertTrue(bs.settings_have_keys(cfg, {}))
+
+    # --- 기동 시 복원 -------------------------------------------------------
+
+    def test_startup_restores_keys_instead_of_wiping_global(self):
+        g = self._global_with_keys()
+        global_env_before = (g / ".env").read_bytes()
+        global_cfg_before = (g / "config.json").read_bytes()
+        self._auto_synced_local()
+
+        with mock.patch.object(bs, "GLOBAL_DATA_DIR", g), \
+                mock.patch.object(bs, "global_sync_active", return_value=True):
+            report = bs.migrate_global_data()
+
+        self.assertTrue(report["used"])
+        self.assertIn("data/config.json", report["restored"])
+        self.assertIn(".env", report["restored"])
+        self.assertIn("자동으로 불러왔습니다", report["message"])
+
+        # 이 폴더는 ~/.trader315 의 키로 채워진다
+        local_cfg = bs.load_json(bs.CONFIG_PATH, {})
+        self.assertEqual(local_cfg["gemini"]["api_key"], DEFAULT_ONLY_KEY)
+        self.assertEqual(local_cfg["groq"]["api_key"], "GLOBAL_GROQ_V1027")
+        local_env = bs.read_env_file()
+        self.assertEqual(local_env.get("GEMINI_API_KEY"), DEFAULT_ONLY_KEY)
+        self.assertEqual(local_env.get("GROQ_API_KEY"), "GLOBAL_GROQ_V1027")
+        self.assertEqual(bs.get_config()["gemini"]["api_key"], DEFAULT_ONLY_KEY)
+
+        # ~/.trader315 는 한 바이트도 지워지지 않는다
+        self.assertEqual((g / ".env").read_bytes(), global_env_before)
+        self.assertEqual((g / "config.json").read_bytes(), global_cfg_before)
+        self.assertEqual(bs.load_json(g / "config.json", {})["gemini"]["api_key"], DEFAULT_ONLY_KEY)
+
+    # --- 백업(mirror) 가드 --------------------------------------------------
+
+    def test_mirror_does_not_wipe_global_keys(self):
+        g = self._global_with_keys()
+        before_env = (g / ".env").read_bytes()
+        before_cfg = (g / "config.json").read_bytes()
+        self._auto_synced_local()
+
+        with mock.patch.object(bs, "GLOBAL_DATA_DIR", g), \
+                mock.patch.object(bs, "global_sync_active", return_value=True):
+            out = bs.mirror_to_global()
+
+        self.assertNotIn(".env", out["backed_up"])
+        self.assertNotIn("config.json", out["backed_up"])
+        self.assertEqual((g / ".env").read_bytes(), before_env)
+        self.assertEqual((g / "config.json").read_bytes(), before_cfg)
+
+    def test_sync_env_file_does_not_wipe_global_keys(self):
+        g = self._global_with_keys()
+        before_env = (g / ".env").read_bytes()
+        cfg = self._auto_synced_local()
+
+        with mock.patch.object(bs, "GLOBAL_DATA_DIR", g), \
+                mock.patch.object(bs, "global_sync_active", return_value=True):
+            bs.sync_env_file(cfg)
+
+        self.assertEqual((g / ".env").read_bytes(), before_env)
+
+    def test_put_config_does_not_wipe_global_keys(self):
+        g = self._global_with_keys()
+        before_env = (g / ".env").read_bytes()
+        before_cfg = (g / "config.json").read_bytes()
+        cfg = self._auto_synced_local()
+
+        with mock.patch.object(bs, "GLOBAL_DATA_DIR", g), \
+                mock.patch.object(bs, "global_sync_active", return_value=True):
+            bs.put_config(cfg)
+
+        self.assertEqual((g / ".env").read_bytes(), before_env)
+        self.assertEqual((g / "config.json").read_bytes(), before_cfg)
+
+    def test_grounding_migration_does_not_wipe_global_keys(self):
+        g = self._global_with_keys()
+        before_env = (g / ".env").read_bytes()
+        cfg = self._auto_synced_local()
+        cfg["gemini"]["grounding"] = 1
+        bs.save_json(bs.CONFIG_PATH, cfg)
+        bs.sync_env_file(cfg)
+
+        with mock.patch.object(bs, "GLOBAL_DATA_DIR", g), \
+                mock.patch.object(bs, "global_sync_active", return_value=True):
+            changed = bs.migrate_grounding_setting()
+
+        self.assertTrue(changed)
+        self.assertEqual(bs.load_json(bs.CONFIG_PATH, {})["gemini"]["grounding"], 0)
+        self.assertEqual((g / ".env").read_bytes(), before_env)
+        self.assertEqual(bs.load_json(g / "config.json", {})["gemini"]["api_key"], DEFAULT_ONLY_KEY)
+
+    # --- 진짜 키가 있을 때는 예전처럼 백업 ---------------------------------
+
+    def test_real_keys_are_still_backed_up(self):
+        g = self._global()
+        bs.save_json(g / "config.json", {"gemini": {"api_key": "OLD_KEY"}})
+        (g / ".env").write_text("GEMINI_API_KEY=OLD_KEY\n", encoding="utf-8")
+
+        with mock.patch.object(bs, "GLOBAL_DATA_DIR", g), \
+                mock.patch.object(bs, "global_sync_active", return_value=True):
+            bs.update_config({"gemini": {"api_key": "NEW_KEY"}})
+
+        self.assertEqual(bs.load_json(g / "config.json", {})["gemini"]["api_key"], "NEW_KEY")
+        with mock.patch.object(bs, "GLOBAL_DATA_DIR", g):
+            self.assertEqual(
+                bs.parse_env((g / ".env").read_text(encoding="utf-8")).get("GEMINI_API_KEY"),
+                "NEW_KEY",
+            )
+
+    def test_release_version_and_docs(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(bs.VERSION, "1.0.27")
+        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.27")
+        for name in ("index.html", "app.js", "style.css"):
+            self.assertIn("v1.0.27", (ROOT / "web" / name).read_text(encoding="utf-8"))
+        for bat in ("start_blog_studio.bat", "Trader315_블로그_스튜디오.bat"):
+            self.assertIn("v1.0.27", (ROOT / bat).read_text(encoding="utf-8"))
+        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
+        self.assertIn("## 8. v1.0.27 변경 내용", readme)
+        self.assertIn("~/.trader315", readme)
