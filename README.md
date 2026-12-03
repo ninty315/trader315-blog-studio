@@ -1,4 +1,4 @@
-# Trader315 Blog Studio v1.0.24
+# Trader315 Blog Studio v1.0.25
 
 네이버 블로그 `blog.naver.com/trader315` 전용 **로컬 원고 스튜디오**입니다.
 정책·거시 빅이슈 속보 → 오늘 핫이슈 → 키워드 분석 → 내 글 원클릭 학습 → 종목 수치 → AI 원고(내 생각 반영) → 썸네일 이미지(차트 배경 합성·클릭 복사) → 홈판 체크리스트 → **1초 복붙**까지 한 화면에서 끝납니다.
@@ -11,10 +11,10 @@
 
 ## 1. 실행
 
-1. 압축을 풀어 원하는 폴더에 둡니다. (예: `C:\Trader315_BlogStudio_v1.0.24`)
+1. 압축을 풀어 원하는 폴더에 둡니다. (예: `C:\Trader315_BlogStudio_v1.0.25`)
    - 이전 폴더에 **그대로 덮어써도** 됩니다. `data/` 와 `.env` 는 그대로 두면 API 키·학습 글이 유지됩니다.
 2. **`start_blog_studio.bat`** (또는 `Trader315_블로그_스튜디오.bat`) 을 더블클릭합니다.
-   - 켤 때마다 **깃허브에서 새 버전을 먼저 확인**합니다. 새 버전이 있으면 코드만 자동으로 받아 오고, 없거나 인터넷이 막히면 한 줄 안내만 남기고 그대로 켜집니다. ([8-1. v1.0.23 변경 내용](#8-1-v1023-변경-내용))
+   - 켤 때마다 **깃허브에서 새 버전을 먼저 확인**합니다. 새 버전이 있으면 코드만 자동으로 받아 오고, 없거나 인터넷이 막히면 한 줄 안내만 남기고 그대로 켜집니다. ([8-2. v1.0.23 변경 내용](#8-2-v1023-변경-내용))
 3. 검은 창이 뜨고 브라우저가 자동으로 `http://127.0.0.1:8766` 을 엽니다.
 4. 끌 때는 검은 창에서 `Ctrl+C` 를 누르거나 창을 닫으면 됩니다.
 
@@ -239,12 +239,12 @@
 ## 4. 폴더 구조
 
 ```
-Trader315_BlogStudio_v1.0.24/
+Trader315_BlogStudio_v1.0.25/
 ├ start_blog_studio.bat      실행 파일 (자동 업데이트 → 스튜디오 실행)
 ├ Trader315_블로그_스튜디오.bat  위 실행 파일을 부르는 한글 이름 파일
 ├ blog_studio.py             서버 + 모든 기능 (파이썬 표준 라이브러리만)
 ├ auto_update.py             깃허브 자동 업데이트 (v1.0.23 · 표준 라이브러리만)
-├ VERSION                    지금 버전 (1.0.24) — 업데이트가 이 값을 비교합니다
+├ VERSION                    지금 버전 (1.0.25) — 업데이트가 이 값을 비교합니다
 ├ .gitignore                 .env·data/ 가 깃허브에 올라가지 않게 막는 목록
 ├ .env.example               설정 예시 (복사해서 .env 로 쓰거나 불러오기)
 ├ .env                       ← 저장하면 자동 생성 (API 키 동기화, 남에게 보내지 말 것 / 깃허브 제외)
@@ -284,6 +284,7 @@ Trader315_BlogStudio_v1.0.24/
 | 증상 | 해결 |
 |---|---|
 | 창이 뜨자마자 닫힘 | 파이썬 미설치 또는 PATH 미등록. 파이썬 재설치(PATH 체크) |
+| 더블클릭하면 `내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는 배치 파일이 아닙니다` | v1.0.25 에서 고쳤습니다(bat 을 ASCII + CRLF 로 다시 저장). 새 zip 의 bat 으로 덮어쓰거나, cmd 창에서 폴더로 이동해 `python auto_update.py` 를 직접 실행하세요 |
 | `포트를 열 수 없습니다` | 8766~8771 을 다른 프로그램이 사용 중. 그 창을 닫고 다시 실행 |
 | `키가 올바르지 않거나 권한이 없습니다 (401/403)` | 키 앞뒤 공백, 복사 누락 확인. 검색광고는 Customer ID(숫자)도 필요 |
 | `Authentication Failed · Authentication information are missing. (401)` | NAVER API HUB Application 에 **검색** 권한이 등록됐는지, IAM 키가 아니라 **[인증 정보]** 의 Client ID/Secret 인지 확인 |
@@ -320,7 +321,24 @@ python -m unittest discover -s tests -v
 
 ---
 
-## 8. v1.0.24 변경 내용
+## 8. v1.0.25 변경 내용
+
+**① 실행 bat 을 Windows 에서 바로 열리게 고쳤습니다 — 순수 ASCII + CRLF**
+
+- `start_blog_studio.bat` · `Trader315_블로그_스튜디오.bat` 이 **UTF-8 한글 주석 + LF(`\n`) 줄바꿈**으로 저장돼 있어서, Windows `cmd.exe` 에서 더블클릭하면 `"내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는 배치 파일이 아닙니다"` 가 뜨고 멈췄습니다. (cmd.exe 는 배치 파일을 바이트 단위로 읽어 `goto` 레이블을 찾기 때문에, LF 만 있는 파일은 줄 경계·레이블을 잘못 잡습니다)
+- 두 파일을 **순수 ASCII 영문**으로 다시 쓰고 **CRLF(`\r\n`)** 로 저장했습니다. 주석·`echo` 문구를 모두 영문으로 바꿔서 코드페이지(`chcp`)와 상관없이 그대로 보입니다. 파일 안에 비ASCII 바이트는 0개입니다.
+- 하는 일은 그대로입니다.
+  - `start_blog_studio.bat` → 3.x 인지 확인(`py` 런처 분기, Microsoft Store 스텁 제외) → **`python auto_update.py`** → **`python blog_studio.py`** (py 런처면 `py -3 …` 로 같은 순서)
+  - `Trader315_블로그_스튜디오.bat` → `call "%~dp0start_blog_studio.bat"` 한 줄
+- 배포 zip 과 깃허브 자동 업데이트는 `.bat` 을 **바이트 그대로** 옮기므로 CRLF 가 유지됩니다. `.gitattributes` 에 `*.bat -text` 를 넣어 git 이 줄바꿈을 바꾸지 못하게 막았습니다.
+- **이미 깨진 bat 을 쓰고 있다면** — bat 이 실행되지 않아 자동 업데이트도 못 도는 상태입니다. ① 새 zip 의 bat 2개로 덮어쓰거나, ② cmd 창에서 스튜디오 폴더로 이동해 `python auto_update.py` 를 한 번 직접 실행하면 됩니다. (`data/`·`.env` 는 그대로입니다)
+
+- **버전**: `v1.0.25` (`blog_studio.py` `VERSION`, `VERSION` 파일, 화면 상단, README, 실행 bat 2개, `app.js`·`style.css` 머리글). `data/`·`.env`·`~/.trader315` 는 그대로 씁니다.
+- **회귀 테스트**: `TestBatLineEndingsV1025` — 두 bat 이 **CRLF 전용**(홑 `\n`·홑 `\r` 없음)·**순수 ASCII**·**BOM 없음**인지, 파일이 `\r\n` 으로 끝나는지, `start_blog_studio.bat` 이 `auto_update.py` → `blog_studio.py` 순서로 실행되고 두 호출 사이에 `exit /b` 가 없는지, 한글 이름 bat 이 `call "%~dp0start_blog_studio.bat"` 로 끝나는지를 **바이트 단위**로 검사합니다.
+- **테스트**(직접): `python -m unittest tests.test_blog_studio.TestBatLineEndingsV1025 -v`
+- **배포**: 코드를 깃허브 `ninty315/trader315-blog-studio` `main` 에 올리면, 사용자 PC 는 스튜디오를 켜는 `start_blog_studio.bat` 이 `auto_update.py` 로 `VERSION` 을 비교해 코드만 자동으로 받아 옵니다. (`.env`·`data/` 는 그대로)
+
+## 8-1. v1.0.24 변경 내용
 
 **① HTTP 429 일 때 다른 모델로 자동 전환 — 같은 모델 재시도는 하지 않습니다**
 
@@ -344,7 +362,7 @@ python -m unittest discover -s tests -v
 - **테스트**(직접): `python -m unittest tests.test_blog_studio.TestGeminiQuotaFailoverV1024 -v`
 - **배포**: 코드를 깃허브 `ninty315/trader315-blog-studio` `main` 에 올리면, 사용자 PC 는 스튜디오를 켜는 `start_blog_studio.bat` 이 `auto_update.py` 로 `VERSION` 을 비교해 코드만 자동으로 받아 옵니다. (`.env`·`data/` 는 그대로)
 
-## 8-1. v1.0.23 변경 내용
+## 8-2. v1.0.23 변경 내용
 
 **① 깃허브 자동 업데이트 — 새 버전 zip 을 다시 풀지 않아도 됩니다**
 
@@ -365,10 +383,10 @@ python -m unittest discover -s tests -v
 
 **② 다음 버전을 낼 때 (배포 순서)**
 
-1. 코드를 고치고 `blog_studio.py` 의 `VERSION` 과 `VERSION` 파일을 **함께** 올립니다. (예: 둘 다 `1.0.24`)
+1. 코드를 고치고 `blog_studio.py` 의 `VERSION` 과 `VERSION` 파일을 **함께** 올립니다. (예: 둘 다 `1.0.25`)
 2. `python -m unittest tests.test_blog_studio` 로 전체 테스트가 통과하는지 확인합니다.
-3. `python build_zip.py` 로 `downloads/Trader315_BlogStudio_v1.0.24.zip` 을 만듭니다.
-4. 깃허브에 올립니다 — `git add -A && git commit -m "v1.0.24 …" && git push`
+3. `python build_zip.py` 로 `downloads/Trader315_BlogStudio_v1.0.25.zip` 을 만듭니다.
+4. 깃허브에 올립니다 — `git add -A && git commit -m "v1.0.25 …" && git push`
 5. 그다음에 스튜디오를 켜면 (`start_blog_studio.bat`) 자동으로 새 버전을 받아 옵니다. (이미 켜 둔 창이 있으면 창을 닫고 다시 켜야 새 코드로 뜸니다)
 - 깃허브에 올라가는 것은 코드뿐입니다. `.env`·`data/` 는 `.gitignore` 가 막고, `git status` 에도 나타나지 않습니다.
 
@@ -382,7 +400,7 @@ python -m unittest discover -s tests -v
 - **회귀 테스트**: `TestAutoUpdateV1023` — 버전 파싱·비교(`1.0.9 < 1.0.10`)·오프라인 폴백(경고 한 줄, 파일 그대로)·`.env`/`data/` 보존 덮어쓰기·보호 파일 건너뛰기·경로 탈출 차단·`--check`·`--force`·배치의 실행 순서(`auto_update.py` → `blog_studio.py`)·`VERSION` 파일과 `blog_studio.py` 의 값 일치를 검사합니다.
 - **테스트**(직접): `python -m unittest tests.test_blog_studio -v`, 자동 업데이트만: `python -m unittest tests.test_blog_studio.TestAutoUpdateV1023 -v`
 
-## 8-2. v1.0.22 변경 내용
+## 8-3. v1.0.22 변경 내용
 
 **① 차트·재무제표 복사 이미지 — 블로그 모바일에서 읽히는 크기로**
 

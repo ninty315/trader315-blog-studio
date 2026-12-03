@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Trader315 Blog Studio v1.0.24
+Trader315 Blog Studio v1.0.25
 ===========================
 네이버 블로그(blog.naver.com/trader315) 전용 로컬 원고 스튜디오.
 
@@ -230,6 +230,12 @@ Trader315 Blog Studio v1.0.24
    - 모든 후보가 429 면 안내 문구 뒤에 구글 원문 사유(quotaMetric·quotaId·quotaValue·limit)와
      한도 종류(분당 RPM / 일일 RPD / 프로젝트 할당량 0)를 붙여, 키 발급으로 풀리는 문제인지
      오늘은 기다려야 하는 문제인지 바로 알 수 있습니다.
+35) 실행 bat 을 ASCII + CRLF 로 고침 (v1.0.25) : `start_blog_studio.bat` ·
+   `Trader315_블로그_스튜디오.bat` 이 UTF-8 한글 주석 + LF 줄바꿈으로 저장돼 있어 Windows
+   `cmd.exe` 더블클릭에서 "내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는 배치 파일이 아닙니다"
+   로 멈췄습니다. 두 파일을 **순수 ASCII 영문 + CRLF(\r\n)** 로 다시 썼습니다. 하는 일은 그대로이고
+   (`py` 런처 분기 · Microsoft Store 스텁 제외 검사 · `auto_update.py` → `blog_studio.py` 순서),
+   `.gitattributes` 의 `*.bat -text` 로 git 이 줄바꿈을 바꾸지 못하게 막았습니다.
 """
 
 from __future__ import annotations
@@ -258,7 +264,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Trader315 Blog Studio"
-VERSION = "1.0.24"
+VERSION = "1.0.25"
 DEFAULT_PORT = 8766
 KST = timezone(timedelta(hours=9))
 USER_AGENT = (

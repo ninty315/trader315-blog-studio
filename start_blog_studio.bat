@@ -1,22 +1,28 @@
 @echo off
+rem ---------------------------------------------------------------------------
+rem  Trader315 Blog Studio v1.0.25 - launcher
+rem  Keep this file ASCII-only with CRLF line endings. Windows cmd.exe breaks a
+rem  .bat that has Korean text or LF-only line endings ("is not recognized as an
+rem  internal or external command").
+rem ---------------------------------------------------------------------------
 chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
-title Trader315 Blog Studio v1.0.24
+title Trader315 Blog Studio v1.0.25
 
 echo ============================================================
-echo  Trader315 Blog Studio v1.0.24
+echo  Trader315 Blog Studio v1.0.25
 echo  - Local web dashboard for blog.naver.com/trader315
 echo  - Address: http://127.0.0.1:8766
 echo  - Stop: close this window or press Ctrl+C
 echo ============================================================
 echo.
 
-rem 1) python 3 인지 확인 (Microsoft Store 스텁 제외)
+rem 1) Python 3 check (skips the Microsoft Store stub)
 python -c "import sys; sys.exit(0 if sys.version_info[0]==3 else 1)" >nul 2>nul
 if %errorlevel%==0 goto RUN_PY
 
-rem 2) py 런처 확인
+rem 2) py launcher check
 py -3 -c "import sys; sys.exit(0 if sys.version_info[0]==3 else 1)" >nul 2>nul
 if %errorlevel%==0 goto RUN_PY_LAUNCHER
 
@@ -30,14 +36,14 @@ pause
 exit /b 1
 
 :RUN_PY
-rem 3) 자동 업데이트 (v1.0.24) — 깃허브에 새 버전이 있으면 코드만 먼저 받아 옵니다.
-rem    .env · data 폴더는 건드리지 않으며, 실패해도 아래 스튜디오 실행은 그대로 진행됩니다.
+rem 3) Auto update first (v1.0.25) - pulls newer code from GitHub when available.
+rem    .env and the data folder are never touched; a failure here still starts the studio.
 python auto_update.py
 python blog_studio.py
 goto END
 
 :RUN_PY_LAUNCHER
-rem 3) 자동 업데이트 (v1.0.24) — py 런처로 실행하는 PC
+rem 3) Auto update first (v1.0.25) - for PCs that use the py launcher.
 py -3 auto_update.py
 py -3 blog_studio.py
 goto END

@@ -1,0 +1,4 @@
+# Windows 실행 배치(.bat/.cmd)는 CRLF 바이트 그대로 저장·배포합니다.
+# (cmd.exe 는 LF 만 있는 배치 파일의 줄 경계·goto 레이블을 잘못 잡습니다 — v1.0.25)
+*.bat -text
+*.cmd -text

@@ -941,7 +941,7 @@ class TestHttpApi(TempDataCase):
         status, data = self.json_call("/api/health")
         self.assertEqual(status, 200)
         self.assertEqual(data["version"], bs.VERSION)
-        self.assertEqual(data["version"], "1.0.24")
+        self.assertEqual(data["version"], "1.0.25")
 
     def test_static_app_js_serves_thumbnail_code(self):
         status, headers, raw = self.call("/app.js")
@@ -2338,7 +2338,7 @@ class TestUiAssets(unittest.TestCase):
     def test_version_matches(self):
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.24")
+        self.assertEqual(bs.VERSION, "1.0.25")
 
 
 # ---------------------------------------------------------------------------
@@ -2953,9 +2953,9 @@ class TestUiAssetsV105(unittest.TestCase):
         self.assertIn(".macro-grid", css)
         self.assertIn(".macro-card", css)
         self.assertIn(".macro-auto.on", css)
-        self.assertIn("v1.0.24", css)
+        self.assertIn("v1.0.25", css)
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.24", bat)
+        self.assertIn("v1.0.25", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("정책·거시 빅이슈 속보", readme)
@@ -3239,7 +3239,7 @@ class TestUiAssetsV106(unittest.TestCase):
     def test_version_label_is_current(self):
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.24")
+        self.assertEqual(bs.VERSION, "1.0.25")
 
 
 # ---------------------------------------------------------------------------
@@ -3316,12 +3316,12 @@ class TestUiAssetsV107(unittest.TestCase):
         self.assertIn(".thumb-canvas-grid", css)
         self.assertIn(".thumb-bg-drop", css)
         self.assertIn("aspect-ratio:1/1", css)
-        self.assertIn("v1.0.24", css)
+        self.assertIn("v1.0.25", css)
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.24")
+        self.assertEqual(bs.VERSION, "1.0.25")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.24", bat)
+        self.assertIn("v1.0.25", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("내 차트 배경 얹기", readme)
@@ -4074,7 +4074,7 @@ class TestLinkMapHttp(unittest.TestCase):
     def test_health_is_current_version(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.24")
+        self.assertEqual(data["version"], "1.0.25")
 
     def test_linkmap_get_and_status(self):
         status, data = self.call("/api/linkmap")
@@ -4141,9 +4141,9 @@ class TestUiAssetsV108(unittest.TestCase):
         css = self.read("style.css")
         for token in (".card.linkmap", ".lm-pbar", ".lm-card", ".lm-badge.orphan", ".lm-box"):
             self.assertIn(token, css)
-        self.assertIn("v1.0.24", css)
+        self.assertIn("v1.0.25", css)
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.24", bat)
+        self.assertIn("v1.0.25", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("내부 링크 지도", readme)
@@ -4592,7 +4592,7 @@ class TestFactApiV1010(unittest.TestCase):
     def test_health_is_1_0_10(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.24")
+        self.assertEqual(data["version"], "1.0.25")
 
     def test_verify_facts_endpoint(self):
         quote = fact_quote()
@@ -5670,13 +5670,13 @@ class TestReleaseV1014(unittest.TestCase):
     """v1.0.14) 버전 표기가 앱·화면·README·bat 에 모두 같게 박혔는지."""
 
     def test_version_is_bumped_everywhere(self):
-        self.assertEqual(bs.VERSION, "1.0.24")
+        self.assertEqual(bs.VERSION, "1.0.25")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.24", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.25", (ROOT / "web" / name).read_text(encoding="utf-8"))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.24", bat)
+        self.assertIn("v1.0.25", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.24", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.25", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
         self.assertIn("## 14. v1.0.16 변경 내용", readme)
         self.assertIn("## 15. v1.0.15 변경 내용", readme)
@@ -6189,10 +6189,10 @@ class TestUiAssetsV1014(unittest.TestCase):
         esprima.parseScript(self.read("app.js"))
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.24")
-        self.assertIn("v1.0.24", self.read("index.html"))
-        self.assertIn("v1.0.24", self.read("app.js"))
-        self.assertIn("v1.0.24", self.read("style.css"))
+        self.assertEqual(bs.VERSION, "1.0.25")
+        self.assertIn("v1.0.25", self.read("index.html"))
+        self.assertIn("v1.0.25", self.read("app.js"))
+        self.assertIn("v1.0.25", self.read("style.css"))
 
 
 # ---------------------------------------------------------------------------
@@ -7324,13 +7324,13 @@ class TestPolishUiV1016(unittest.TestCase):
         self.assertIn("renderChecklist(r.checklist", js)
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.24")
+        self.assertEqual(bs.VERSION, "1.0.25")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.24", self.read(name))
+            self.assertIn("v1.0.25", self.read(name))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.24", bat)
+        self.assertIn("v1.0.25", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.24", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.25", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
 
 
@@ -7849,11 +7849,11 @@ class TestNumberedNaverHtmlV1017(unittest.TestCase):
 
 class TestReleaseV1017(unittest.TestCase):
     def test_version_is_1_0_17(self):
-        self.assertEqual(bs.VERSION, "1.0.24")
+        self.assertEqual(bs.VERSION, "1.0.25")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.24", bat)
+        self.assertIn("v1.0.25", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.24", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.25", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
 
     def test_readme_keeps_old_changelog(self):
@@ -8690,7 +8690,7 @@ class TestUiModeWiringV1019(unittest.TestCase):
         html = self.read("index.html")
         for needle in ('id="modeTheme"', 'id="modeGeneral"', 'data-mode="theme"', 'data-mode="general"',
                        'id="modeGuide"', 'id="modeFormat"', 'id="migrateBar"', "🔥 테마·관련주 글",
-                       "📝 일반 경제·투자 글", "v1.0.24"):
+                       "📝 일반 경제·투자 글", "v1.0.25"):
             self.assertIn(needle, html)
 
     def test_app_js_wires_mode_and_pinned_editor(self):
@@ -8703,7 +8703,7 @@ class TestUiModeWiringV1019(unittest.TestCase):
 
     def test_css_has_mode_styles(self):
         css = self.read("style.css")
-        for rule in (".mode-switch", ".mode-btn.on", ".mode-guide", ".notice.migrate", "v1.0.24"):
+        for rule in (".mode-switch", ".mode-btn.on", ".mode-guide", ".notice.migrate", "v1.0.25"):
             self.assertIn(rule, css)
 
 
@@ -8719,7 +8719,7 @@ def _strip_hrefs(html):
 
 class TestReleaseV1020(unittest.TestCase):
     def test_version_is_1_0_20(self):
-        self.assertEqual(bs.VERSION, "1.0.24")
+        self.assertEqual(bs.VERSION, "1.0.25")
 
     def test_pinned_box_is_one_cell_table(self):
         html = bs.md_to_naver(bs.compose_markdown("제목", [], _theme_body(with_box=True)))["html"]
@@ -8886,7 +8886,7 @@ class TestPinnedBoxHttpV1020(unittest.TestCase):
     def test_health_reports_1_0_20(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.24")
+        self.assertEqual(data["version"], "1.0.25")
 
     def test_to_naver_html_renders_pinned_table(self):
         markdown = bs.compose_markdown("핵융합 관련주", [], _theme_body(with_box=True))
@@ -8910,12 +8910,12 @@ class TestReleaseV1021(TempDataCase):
     def test_version_everywhere(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8")
-        self.assertEqual(bs.VERSION, "1.0.24")
-        self.assertIn("# Trader315 Blog Studio v1.0.24", readme)
+        self.assertEqual(bs.VERSION, "1.0.25")
+        self.assertIn("# Trader315 Blog Studio v1.0.25", readme)
         self.assertIn("## 9. v1.0.21 변경 내용", readme)
-        self.assertIn("v1.0.24", bat)
+        self.assertIn("v1.0.25", bat)
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.24", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.25", (ROOT / "web" / name).read_text(encoding="utf-8"))
 
     def test_env_example_num_grounding_by_default(self):
         example = (ROOT / ".env.example").read_text(encoding="utf-8")
@@ -8988,14 +8988,14 @@ class TestReleaseV1022(unittest.TestCase):
         return float(m.group(1))
 
     def test_version_everywhere(self):
-        self.assertEqual(bs.VERSION, "1.0.24")
+        self.assertEqual(bs.VERSION, "1.0.25")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.24", self.read(name))
+            self.assertIn("v1.0.25", self.read(name))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.24", bat)
+        self.assertIn("v1.0.25", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.24", readme)
-        self.assertIn("## 8-2. v1.0.22 변경 내용", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.25", readme)
+        self.assertIn("## 8-3. v1.0.22 변경 내용", readme)
         self.assertIn("## 9. v1.0.21 변경 내용", readme)
 
     def test_export_font_sizes_are_mobile_readable(self):
@@ -9456,18 +9456,19 @@ class TestReleaseV1023(unittest.TestCase):
         return (ROOT / name).read_text(encoding="utf-8")
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.24")
-        self.assertEqual(self.read("VERSION").strip(), "1.0.24")
-        self.assertEqual(au.local_version(ROOT), "1.0.24")
+        self.assertEqual(bs.VERSION, "1.0.25")
+        self.assertEqual(self.read("VERSION").strip(), "1.0.25")
+        self.assertEqual(au.local_version(ROOT), "1.0.25")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.24", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.25", (ROOT / "web" / name).read_text(encoding="utf-8"))
         bat = self.read("start_blog_studio.bat")
-        self.assertIn("v1.0.24", bat)
+        self.assertIn("v1.0.25", bat)
         readme = self.read("README.md")
-        self.assertIn("# Trader315 Blog Studio v1.0.24", readme)
-        self.assertIn("## 8. v1.0.24 변경 내용", readme)
-        self.assertIn("## 8-1. v1.0.23 변경 내용", readme)
-        self.assertIn("## 8-2. v1.0.22 변경 내용", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.25", readme)
+        self.assertIn("## 8. v1.0.25 변경 내용", readme)
+        self.assertIn("## 8-1. v1.0.24 변경 내용", readme)
+        self.assertIn("## 8-2. v1.0.23 변경 내용", readme)
+        self.assertIn("## 8-3. v1.0.22 변경 내용", readme)
         self.assertIn("Trader315_블로그_스튜디오.bat", readme)
 
     def test_gitignore_blocks_secrets(self):
@@ -9480,4 +9481,82 @@ class TestReleaseV1023(unittest.TestCase):
     def test_health_reports_new_version(self):
         self.assertEqual(bs.APP_NAME, "Trader315 Blog Studio")
         body = json.dumps({"ok": True, "app": bs.APP_NAME, "version": bs.VERSION})
-        self.assertIn('"version": "1.0.24"', body)
+        self.assertIn('"version": "1.0.25"', body)
+
+
+# ---------------------------------------------------------------------------
+# v1.0.25) 실행 bat 이 Windows cmd.exe 에서 열리지 않던 문제
+#   실제 증상: 더블클릭하면 "내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는 배치 파일이 아닙니다"
+#   원인: 두 .bat 이 UTF-8 한글 주석 + LF(\n) 줄바꿈으로 저장됨. cmd.exe 는 배치 파일을
+#         바이트 단위로 읽어 goto 레이블을 찾기 때문에 LF 만 있는 파일은 줄 경계를 잘못 잡는다.
+#   고침: 순수 ASCII 영문 + CRLF(\r\n). 아래 테스트는 그 조건을 바이트 단위로 검사한다.
+# ---------------------------------------------------------------------------
+
+BAT_FILES_V1025 = ("start_blog_studio.bat", "Trader315_블로그_스튜디오.bat")
+
+
+class TestBatLineEndingsV1025(unittest.TestCase):
+    """두 실행 bat 이 CRLF + 순수 ASCII 인지 (v1.0.25)."""
+
+    def raw(self, name):
+        return (ROOT / name).read_bytes()
+
+    def test_every_bat_exists(self):
+        for name in BAT_FILES_V1025:
+            path = ROOT / name
+            self.assertTrue(path.is_file(), name)
+            self.assertGreater(path.stat().st_size, 0, name)
+
+    def test_bats_use_crlf_only(self):
+        for name in BAT_FILES_V1025:
+            data = self.raw(name)
+            crlf = data.count(b"\r\n")
+            self.assertGreater(crlf, 0, "%s 에 CRLF 가 없습니다" % name)
+            # 홑 \n 이 남아 있으면 cmd.exe 가 그 줄을 잘못 읽는다
+            self.assertEqual(data.count(b"\n"), crlf, "%s 에 LF 만 있는 줄이 있습니다" % name)
+            self.assertEqual(data.count(b"\r"), crlf, "%s 에 CR 만 있는 줄이 있습니다" % name)
+            self.assertTrue(data.endswith(b"\r\n"), "%s 가 CRLF 로 끝나지 않습니다" % name)
+            # 줄 단위로도 확인 — \r\n 으로 끊으면 남는 조각이 없어야 한다
+            self.assertEqual(data.split(b"\r\n")[-1], b"", "%s 마지막 줄이 CRLF 가 아닙니다" % name)
+
+    def test_bats_are_pure_ascii(self):
+        """한글 주석·—·· 같은 비ASCII 바이트가 하나도 없어야 한다 (코드페이지와 무관하게 읽힘)."""
+        for name in BAT_FILES_V1025:
+            data = self.raw(name)
+            self.assertFalse(data.startswith(b"\xef\xbb\xbf"), "%s 에 UTF-8 BOM 이 있습니다" % name)
+            non_ascii = sorted({byte for byte in data if byte > 0x7F})
+            self.assertEqual(non_ascii, [], "%s 에 비ASCII 바이트가 있습니다: %r" % (name, non_ascii))
+            data.decode("ascii")            # 디코드 자체가 통과해야 한다
+
+    def test_start_bat_runs_update_then_studio(self):
+        lines = [line.strip() for line in self.raw("start_blog_studio.bat").decode("ascii").splitlines()]
+        text = "\n".join(lines)
+        for runner in ("python", "py -3"):
+            self.assertIn("%s auto_update.py" % runner, text)
+            self.assertIn("%s blog_studio.py" % runner, text)
+            self.assertLess(text.index("%s auto_update.py" % runner),
+                            text.index("%s blog_studio.py" % runner))
+        # 업데이트 실패로 스튜디오 실행이 끊기면 안 된다
+        between = text[text.index("python auto_update.py"):text.index("python blog_studio.py")]
+        self.assertNotIn("exit /b", between)
+        self.assertIn("v1.0.25", text)
+        self.assertIn("chcp 65001", text)
+
+    def test_start_bat_still_has_python_check_and_error(self):
+        text = self.raw("start_blog_studio.bat").decode("ascii")
+        self.assertIn("sys.version_info[0]==3", text)          # Microsoft Store 스텁 제외
+        self.assertIn("pause", text)
+        self.assertIn("https://www.python.org/downloads/", text)
+
+    def test_korean_launcher_only_calls_start_bat(self):
+        text = self.raw("Trader315_블로그_스튜디오.bat").decode("ascii")
+        tail = [line.strip() for line in text.splitlines() if line.strip()]
+        self.assertEqual(tail[-1], 'call "%~dp0start_blog_studio.bat"')
+        self.assertIn("@echo off", tail[0])
+        self.assertNotIn("blog_studio.py", text)               # 직접 실행하지 않는다
+        self.assertNotIn("auto_update.py", text)               # 업데이트도 start bat 이 한다
+
+    def test_gitattributes_keeps_bat_bytes(self):
+        """git 이 .bat 의 줄바꿈을 바꾸지 못하게 막아 두었는지."""
+        rules = (ROOT / ".gitattributes").read_text(encoding="utf-8")
+        self.assertIn("*.bat -text", rules)
