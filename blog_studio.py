@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Trader315 Blog Studio v1.0.25
+Trader315 Blog Studio v1.0.26
 ===========================
 네이버 블로그(blog.naver.com/trader315) 전용 로컬 원고 스튜디오.
 
@@ -236,6 +236,19 @@ Trader315 Blog Studio v1.0.25
    로 멈췄습니다. 두 파일을 **순수 ASCII 영문 + CRLF(\r\n)** 로 다시 썼습니다. 하는 일은 그대로이고
    (`py` 런처 분기 · Microsoft Store 스텁 제외 검사 · `auto_update.py` → `blog_studio.py` 순서),
    `.gitattributes` 의 `*.bat -text` 로 git 이 줄바꿈을 바꾸지 못하게 막았습니다.
+36) Groq 무료 API 연동 (v1.0.26) : Gemini 무료 한도(429)가 막혀도 글쓰기가 멈추지 않도록
+   두 번째 AI 엔진으로 **Groq**(https://api.groq.com/openai/v1/chat/completions)을 붙였습니다.
+   무료 플랜은 카드 등록 없이 구글 로그인만 하면 키가 나옵니다(console.groq.com/keys).
+   - 표준 라이브러리 `urllib.request` 만 씁니다. `call_groq()` 가 OpenAI 호환 요청을 보내고,
+     `call_ai()` 가 [API 설정]의 AI 엔진(자동/Gemini/Groq)에 따라 부를 곳을 고릅니다.
+     원고 생성·제목·구조 추천·종목 자동 찾기·말투 DNA·자동 다듬기가 모두 이 라우터를 탑니다.
+   - 무료 티어는 분당 8,000토큰·하루 200,000토큰이라 max_tokens 를 8,192 로 두고,
+     413(요청이 큼)이 오면 4,096 → 2,048 → 1,024 로 낮춰 다시 보냅니다.
+   - 429·413·일시 오류면 같은 모델을 다시 부르지 않고 예비 모델로 1회씩 넘어갑니다.
+     무료 채팅 모델이 바뀌어(2026-08-16 llama-3.3-70b-versatile·llama-3.1-8b-instant 종료)
+     기본은 `openai/gpt-oss-120b`, 예비는 `openai/gpt-oss-20b`·`qwen/qwen3.8-27b` 입니다.
+     설정에 예전 이름이 남아 있으면 새 모델로 바꿔 부릅니다.
+   - `.env`·`~/.trader315` 백업에 `AI_PROVIDER`·`GROQ_API_KEY`·`GROQ_MODEL` 이 함께 들어갑니다.
 """
 
 from __future__ import annotations
@@ -264,7 +277,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Trader315 Blog Studio"
-VERSION = "1.0.25"
+VERSION = "1.0.26"
 DEFAULT_PORT = 8766
 KST = timezone(timedelta(hours=9))
 USER_AGENT = (
@@ -377,6 +390,9 @@ DEFAULT_PINNED_LINKS = {
 
 DEFAULT_CONFIG = {
     "blog": {"blog_id": "trader315", "url": "https://blog.naver.com/trader315"},
+    # v1.0.26) AI 엔진 선택 — auto(Gemini 먼저, 429 면 Groq) / gemini / groq
+    #          Groq 키만 넣고 Gemini 키가 비어 있으면 auto·gemini 로 두어도 Groq 으로 동작한다.
+    "ai": {"provider": "auto"},
     "gemini": {
         "api_key": "",
         "model": "gemini-2.5-flash",
@@ -385,6 +401,12 @@ DEFAULT_CONFIG = {
         # v1.0.21) Google Search Grounding — 0(기본)/1. 스튜디오가 뉴스를 직접 조회하므로 기본은 끈다.
         #          (무료 티어에서 Grounding 미지원 모델이 HTTP 429 를 내던 주원인)
         "grounding": 0,
+    },
+    # v1.0.26) Groq 무료 API — 카드 등록 없이 쓸 수 있는 두 번째 AI 엔진
+    "groq": {
+        "api_key": "",
+        "model": "openai/gpt-oss-120b",
+        "fallback_models": "",
     },
     "searchad": {"customer_id": "", "access_license": "", "secret_key": ""},
     "naver_open": {
@@ -405,6 +427,11 @@ DEFAULT_CONFIG = {
 
 # .env 키 이름 ↔ config 경로 (이 파일이 있으면 config.json 보다 우선)
 ENV_MAP = [
+    # v1.0.26) AI 엔진 선택과 Groq 무료 키 — .env·~/.trader315 백업에도 함께 들어간다
+    ("ai", "provider", "AI_PROVIDER"),
+    ("groq", "api_key", "GROQ_API_KEY"),
+    ("groq", "model", "GROQ_MODEL"),
+    ("groq", "fallback_models", "GROQ_FALLBACK_MODELS"),
     ("gemini", "api_key", "GEMINI_API_KEY"),
     ("gemini", "model", "GEMINI_MODEL"),
     ("gemini", "daily_limit", "GEMINI_DAILY_LIMIT"),
@@ -427,6 +454,7 @@ ENV_MAP = [
 
 SECRET_FIELDS = [
     ("gemini", "api_key"),
+    ("groq", "api_key"),
     ("searchad", "access_license"),
     ("searchad", "secret_key"),
     ("naver_open", "client_secret"),
@@ -995,6 +1023,15 @@ def update_config(payload):
         target = cfg.setdefault(section, {})
         for key, value in values.items():
             if key not in DEFAULT_CONFIG.get(section, {}) and key not in target:
+                continue
+            if (section, key) == ("ai", "provider"):
+                # v1.0.26) AI 엔진은 auto / gemini / groq 만 받는다. 모르는 값이면 auto.
+                if value is None:
+                    target[key] = AI_PROVIDER_AUTO
+                else:
+                    provider = normalize_ai_provider(value, default="")
+                    if provider:
+                        target[key] = provider
                 continue
             if (section, key) == ("naver_open", "naver_api_mode"):
                 # 드롭다운에서 온 apihub / legacy 만 받는다. 모르는 값이면 기존 설정 유지.
@@ -1597,6 +1634,8 @@ def usage_summary(cfg=None):
     naver_month_limit = NAVER_APIHUB_MONTH_LIMIT if nmode == NAVER_MODE_APIHUB else None
     specs = [
         ("gemini", "Gemini", cfg["gemini"].get("daily_limit"), cfg["gemini"].get("minute_limit"), "분당", 60),
+        # v1.0.26) Groq 무료 — 한도가 토큰 기준이라 호출 횟수만 표시한다
+        ("groq", "Groq (무료)", None, None, None, None),
         ("naver_open", naver_label, cfg["naver_open"].get("daily_limit"), None, None, None),
         ("searchad", "네이버 검색광고", None, None, None, None),
         ("unsplash", "Unsplash", None, cfg["unsplash"].get("hourly_limit"), "시간당", 3600),
@@ -5613,7 +5652,7 @@ def _lm_insert_hint(target_structure, candidate):
 
 def refine_link_plan_with_gemini(cfg, target, reverse_items):
     """추천 위치·멘트를 Gemini 로 다듬는다. 실패하면 None (호출부가 폴백 유지)."""
-    if not reverse_items or not has_gemini(cfg):
+    if not reverse_items or not has_ai(cfg):
         return None
     lines = []
     for index, item in enumerate(reverse_items, 1):
@@ -5638,7 +5677,7 @@ def refine_link_plan_with_gemini(cfg, target, reverse_items):
         "\n\n".join(lines),
     )
     try:
-        text = call_gemini(cfg, prompt, timeout=120)
+        text = call_ai(cfg, prompt, timeout=120)
     except Exception:  # noqa: BLE001 — AI 실패는 폴백으로 조용히 넘어간다
         return None
     # v1.0.9) 본문 따옴표 이스케이프 누락·끝 잘림에도 멘트를 살린다 (_loads_json_object)
@@ -6154,7 +6193,7 @@ def api_linkmap_analyze(body):
         map_data = scan_blog_link_map(blog_id, limit=min(12, LINKMAP_SCAN_LIMIT))
         scanned = True
 
-    use_gemini = bool(body.get("use_gemini")) and has_gemini(cfg)
+    use_gemini = bool(body.get("use_gemini")) and has_ai(cfg)
     try:
         max_reverse = int(body.get("max_reverse") or 6)
     except (TypeError, ValueError):
@@ -6926,7 +6965,7 @@ def supplement_missing_stocks(cfg, body, quotes, keyword="", max_calls=1, table_
         "coverage": coverage,
         "warning": "",
     }
-    if coverage["total"] < 2 or coverage["ok"] or not has_gemini(cfg):
+    if coverage["total"] < 2 or coverage["ok"] or not has_ai(cfg):
         return body, info
     missing_names = list(coverage["missing"])
     calls = 0
@@ -6935,7 +6974,7 @@ def supplement_missing_stocks(cfg, body, quotes, keyword="", max_calls=1, table_
         info["called"] = True
         try:
             used_numbers = [int(n) for n in re.findall(r"(?m)^\s*(\d+)[.)]\s+\S", body)]
-            raw = call_gemini(
+            raw = call_ai(
                 cfg,
                 build_stock_supplement_prompt(
                     keyword,
@@ -7381,7 +7420,7 @@ def parse_name_list(raw):
 
 def names_from_gemini(cfg, theme, news, limit=15):
     """키가 있을 때만 — 뉴스 제목에서 테마 관련 상장사 이름을 1회 추출."""
-    if not has_gemini(cfg):
+    if not has_ai(cfg):
         return []
     heads = ["- " + str(item.get("title") or "") for item in (news or [])[:10]]
     prompt = (
@@ -7393,7 +7432,7 @@ def names_from_gemini(cfg, theme, news, limit=15):
         "[기사 제목]\n%s" % (theme, limit, "\n".join(heads) or "(없음)")
     )
     try:
-        return parse_name_list(call_gemini(cfg, prompt, timeout=60))[:limit]
+        return parse_name_list(call_ai(cfg, prompt, timeout=60))[:limit]
     except ApiError:
         return []
 
@@ -8267,13 +8306,13 @@ def fix_fact_contradictions(cfg, body, quotes=None):
             "facts": facts,
             "message": "방향이 어긋난 문장이 없습니다.",
         }
-    if not has_gemini(cfg):
+    if not has_ai(cfg):
         raise ApiError(
-            "Gemini API 키가 없어 모순 문장 보정을 못 합니다. [API 설정]에서 키를 넣어 주세요.",
+            "AI API 키가 없어 모순 문장 보정을 못 합니다. [API 설정]에서 Gemini 또는 Groq(무료) 키를 넣어 주세요.",
             400,
         )
     prompt = build_fact_fix_prompt(cfg, facts.get("body") or "", contradictions, facts.get("quotes") or [])
-    raw = call_gemini(cfg, prompt, timeout=120)
+    raw = call_ai(cfg, prompt, timeout=120)
     data = _loads_json_object(raw) or {}
     replacements = data.get("replacements")
     if not isinstance(replacements, list):
@@ -8382,6 +8421,70 @@ GEMINI_QUOTA_STATUS = 429
 GEMINI_QUOTA_MESSAGE = (
     "구글 API 호출 한도(또는 무료 할당량)를 초과했습니다(HTTP 429). "
     "새 프로젝트 API 키를 발급하거나 AI Studio 할당량을 확인해 주세요."
+)
+
+# ---------------------------------------------------------------------------
+# v1.0.26) Groq 무료 API — OpenAI 호환 엔드포인트 (표준 라이브러리만 사용)
+#   - 키: https://console.groq.com/keys (구글 로그인, 카드 등록 없음)
+#   - 무료 플랜 한도(2026-12 기준): 분당 30회 · 하루 1,000회 · 분당 8,000토큰 · 하루 200,000토큰
+#   - 2026-08-16 부로 llama-3.3-70b-versatile · llama-3.1-8b-instant 가 무료 티어에서 종료돼
+#     지금 무료로 도는 채팅 모델은 openai/gpt-oss-120b · openai/gpt-oss-20b · qwen/qwen3.8-27b 입니다.
+#     (예전 이름을 설정에 저장해 둔 사용자는 아래 GROQ_RETIRED_MODELS 로 자동 변환해 부른다)
+# ---------------------------------------------------------------------------
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b"
+GROQ_FALLBACK_MODELS = ("openai/gpt-oss-20b", "qwen/qwen3.8-27b")
+GROQ_RETIRED_MODELS = {
+    "llama-3.3-70b-versatile": "openai/gpt-oss-120b",
+    "llama-3.1-8b-instant": "openai/gpt-oss-20b",
+    "qwen/qwen3-32b": "openai/gpt-oss-120b",
+    "qwen/qwen3.6-27b": "qwen/qwen3.8-27b",
+    "meta-llama/llama-4-scout-17b-16e-instruct": "openai/gpt-oss-120b",
+}
+# 모델별 1회 최대 출력 토큰 (Groq 문서 기준). 모르는 모델은 32,768 로 본다.
+GROQ_MODEL_OUTPUT_LIMITS = {
+    "openai/gpt-oss-120b": 65536,
+    "openai/gpt-oss-20b": 65536,
+    "qwen/qwen3.8-27b": 16384,
+    "qwen/qwen3.6-27b": 16384,
+    "llama-3.3-70b-versatile": 32768,
+    "llama-3.1-8b-instant": 131072,
+}
+# 무료 플랜은 분당 8,000토큰이라 큰 max_tokens 를 보내면 413(요청이 큼)이 난다.
+# 기본 8,192 로 두고 413 이 오면 4,096 → 2,048 → 1,024 로 낮춰 다시 보낸다.
+GROQ_MAX_OUTPUT_TOKENS = 8192
+GROQ_OUTPUT_FALLBACKS = (4096, 2048, 1024)
+GROQ_TRANSIENT_STATUSES = (500, 502, 503, 504)
+GROQ_TOO_LARGE_STATUSES = (413,)
+GROQ_RATE_STATUSES = (429,)
+
+# AI 엔진 선택 값 — [API 설정] 드롭다운과 .env 의 AI_PROVIDER
+AI_PROVIDER_AUTO = "auto"
+AI_PROVIDER_GEMINI = "gemini"
+AI_PROVIDER_GROQ = "groq"
+AI_PROVIDERS = (AI_PROVIDER_AUTO, AI_PROVIDER_GEMINI, AI_PROVIDER_GROQ)
+AI_PROVIDER_LABELS = {
+    AI_PROVIDER_AUTO: "자동 (Gemini → 429 시 Groq 전환)",
+    AI_PROVIDER_GEMINI: "Gemini",
+    AI_PROVIDER_GROQ: "Groq (무료 · 카드 불필요)",
+}
+AI_PROVIDER_ALIASES = {
+    "": AI_PROVIDER_AUTO,
+    "auto": AI_PROVIDER_AUTO,
+    "자동": AI_PROVIDER_AUTO,
+    "both": AI_PROVIDER_AUTO,
+    "gemini": AI_PROVIDER_GEMINI,
+    "google": AI_PROVIDER_GEMINI,
+    "제미나이": AI_PROVIDER_GEMINI,
+    "groq": AI_PROVIDER_GROQ,
+    "그록": AI_PROVIDER_GROQ,
+}
+
+# Groq 이 모두 막혔을 때 — 한도 종류를 우리말로 알려 준다
+GROQ_RATE_MESSAGE = (
+    "Groq 무료 한도에 걸렸습니다(HTTP %d). 분당 한도(30회·8,000토큰)면 1분 뒤, "
+    "하루 한도(1,000회·200,000토큰)면 내일 다시 시도해 주세요. "
+    "[API 설정]에서 AI 엔진을 '자동'으로 두면 Gemini 로 먼저 시도합니다."
 )
 
 # v1.0.12) 제목 후보를 3~5안까지 그대로 보여준다
@@ -8728,14 +8831,15 @@ def build_style_dna_prompt(texts, keyword=""):
 
 
 def extract_style_dna(cfg, texts, timeout=120):
-    """직접 쓴 글 → 문체 규칙 8~12줄. Gemini 키가 없거나 실패해면 ApiError."""
+    """직접 쓴 글 → 문체 규칙 8~12줄. AI 키가 없거나 실패하면 ApiError."""
     if not any(str(t or "").strip() for t in (texts or [])):
         raise ApiError("말투 DNA를 뽑을 글이 없습니다.", 400)
-    if not has_gemini(cfg):
+    if not has_ai(cfg):
         raise ApiError(
-            "Gemini API 키가 없어 말투 DNA를 뽑을 수 없습니다. [API 설정]에서 키를 넣어 주세요.", 400
+            "AI API 키가 없어 말투 DNA를 뽑을 수 없습니다. [API 설정]에서 Gemini 또는 Groq(무료) 키를 넣어 주세요.",
+            400,
         )
-    raw = call_gemini(cfg, build_style_dna_prompt(texts), timeout=timeout)
+    raw = call_ai(cfg, build_style_dna_prompt(texts), timeout=timeout)
     data = _loads_json_object(raw) or {}
     lines = []
     for value in data.get("dna") or []:
@@ -8880,6 +8984,63 @@ THEME_OUTPUT_SPEC = """[출력 형식]
 
 def has_gemini(cfg):
     return bool(str((cfg.get("gemini") or {}).get("api_key") or "").strip())
+
+
+def normalize_ai_provider(value, default=AI_PROVIDER_AUTO):
+    """'auto' / 'gemini' / 'groq' 로 정규화한다. 모르는 값이면 default."""
+    key = str(value or "").strip().lower()
+    if not key:
+        return default
+    return AI_PROVIDER_ALIASES.get(key, default)
+
+
+def ai_provider(cfg):
+    """[API 설정]에서 고른 AI 엔진 (기본 auto)."""
+    return normalize_ai_provider(((cfg or {}).get("ai") or {}).get("provider"))
+
+
+def ai_provider_label(cfg):
+    return AI_PROVIDER_LABELS.get(ai_provider(cfg), AI_PROVIDER_LABELS[AI_PROVIDER_AUTO])
+
+
+def has_groq(cfg):
+    return bool(str(((cfg or {}).get("groq") or {}).get("api_key") or "").strip())
+
+
+def has_ai(cfg):
+    """AI 원고·설계도·다듬기를 부를 수 있는 키가 하나라도 있는지."""
+    return has_gemini(cfg) or has_groq(cfg)
+
+
+def ai_chain(cfg):
+    """이번 호출에서 시도할 엔진 순서.
+
+    - auto   : Gemini 키가 있으면 Gemini 먼저, Groq 키도 있으면 429 때 Groq 으로 넘어간다.
+    - gemini : Gemini 만. 다만 Gemini 키가 비어 있고 Groq 키만 있으면 Groq 으로 동작한다(편의).
+    - groq   : Groq 만. Groq 키가 없거나 이 엔진에서 실패하면 Gemini 로 몰래 넘어가지 않는다.
+    """
+    provider = ai_provider(cfg)
+    gem = has_gemini(cfg)
+    groq = has_groq(cfg)
+    if provider == AI_PROVIDER_GROQ:
+        return [AI_PROVIDER_GROQ] if groq else []
+    if provider == AI_PROVIDER_GEMINI:
+        if gem:
+            return [AI_PROVIDER_GEMINI]
+        return [AI_PROVIDER_GROQ] if groq else []
+    chain = []
+    if gem:
+        chain.append(AI_PROVIDER_GEMINI)
+    if groq:
+        chain.append(AI_PROVIDER_GROQ)
+    return chain
+
+
+def ai_no_key_message():
+    return (
+        "AI API 키가 없습니다. [API 설정]에서 Gemini 키 또는 Groq 키(무료 · 카드 불필요)를 넣으면 "
+        "AI 원고 생성이 켜집니다. (키워드 분석·스타일 관리·1초 복붙은 그대로 쓸 수 있어요)"
+    )
 
 
 def grounding_available(cfg):
@@ -9140,7 +9301,8 @@ def _gemini_request(cfg, model, key, payload, timeout, output_limit, retry_delay
 def call_gemini(cfg, prompt, timeout=150, max_tokens=None, grounding=False, meta=None, temperature=None):
     if not has_gemini(cfg):
         raise ApiError(
-            "Gemini API 키가 없습니다. [API 설정]에서 키를 넣으면 AI 원고 생성이 켜집니다. (키워드 분석·스타일 관리·1초 복붙은 그대로 쓸 수 있어요)",
+            "Gemini API 키가 없습니다. [API 설정]에서 키를 넣으면 AI 원고 생성이 켜집니다. "
+            "Groq 무료 키(카드 불필요)로도 됩니다. (키워드 분석·스타일 관리·1초 복붙은 그대로 쓸 수 있어요)",
             400,
         )
     gem = cfg.get("gemini") or {}
@@ -9250,6 +9412,361 @@ def gemini_text(data):
             status=502,
         )
     return text
+
+
+# ---------------------------------------------------------------------------
+# v1.0.26) Groq 무료 API — OpenAI 호환 chat/completions
+# ---------------------------------------------------------------------------
+
+def normalize_groq_model(name):
+    """설정에 남은 예전 무료 모델 이름을 지금 도는 모델로 바꿔 준다 (v1.0.26).
+
+    2026-08-16 llama-3.3-70b-versatile·llama-3.1-8b-instant, 2026-07-17 qwen/qwen3-32b 가
+    무료 플랜에서 종료됐다. 예전 이름으로 계속 부르면 400/404 로 매번 실패하므로,
+    부를 때 자동으로 대체 모델로 바꿔 준다.
+    """
+    model = str(name or "").strip()
+    if not model:
+        return GROQ_DEFAULT_MODEL
+    return GROQ_RETIRED_MODELS.get(model, model)
+
+
+def groq_output_limit(model, max_tokens=None):
+    """Groq 에 보낼 max_tokens — 무료 TPM(분당 8,000토큰)과 모델별 한도를 함께 지킨다."""
+    try:
+        requested = int(max_tokens or GROQ_MAX_OUTPUT_TOKENS)
+    except (TypeError, ValueError):
+        requested = GROQ_MAX_OUTPUT_TOKENS
+    cap = int(GROQ_MODEL_OUTPUT_LIMITS.get(str(model or ""), 32768))
+    return max(256, min(requested, cap, GROQ_MAX_OUTPUT_TOKENS))
+
+
+def groq_fallback_chain(cfg, model):
+    """429·413 일 때 다음에 1회씩 시도할 Groq 모델 목록."""
+    raw = str(((cfg or {}).get("groq") or {}).get("fallback_models") or "").strip()
+    names = [n.strip() for n in re.split(r"[,\s]+", raw) if n.strip()] if raw else list(GROQ_FALLBACK_MODELS)
+    current = normalize_groq_model(model)
+    chain = []
+    for name in names:
+        candidate = normalize_groq_model(name)
+        if candidate and candidate != current and candidate not in chain:
+            chain.append(candidate)
+    return chain
+
+
+def groq_text(data):
+    """Groq 응답(choices[0].message.content)을 문자열로 꺼낸다."""
+    choices = (data or {}).get("choices") or []
+    if not choices:
+        error = (data or {}).get("error")
+        reason = str((error or {}).get("message") if isinstance(error, dict) else "").strip()
+        raise ApiError(
+            "Groq 가 응답을 만들지 못했습니다.%s" % (" (사유: %s)" % reason if reason else ""),
+            status=502,
+        )
+    choice = choices[0] if isinstance(choices[0], dict) else {}
+    message = choice.get("message") if isinstance(choice.get("message"), dict) else {}
+    text = str(message.get("content") or "").strip()
+    if not text:
+        finish = choice.get("finish_reason")
+        raise ApiError(
+            "Groq 응답이 비어 있습니다.%s 다시 시도해 주세요."
+            % (" (finish_reason: %s)" % finish if finish else ""),
+            status=502,
+        )
+    return text
+
+
+def groq_error_detail(exc):
+    """Groq 오류 본문({"error":{"message":…,"code":…}})에서 사람이 읽을 한 줄을 뽑는다."""
+    raw = str(getattr(exc, "raw", "") or "").strip()
+    if raw:
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            data = None
+        if isinstance(data, dict):
+            error = data.get("error") if isinstance(data.get("error"), dict) else data
+            message = str(error.get("message") or "").strip()
+            code = str(error.get("code") or error.get("type") or "").strip()
+            if message:
+                return message + ((" (code=%s)" % code) if code else "")
+    return _short(str(getattr(exc, "message", "") or ""), 200)
+
+
+def groq_model_missing(exc):
+    """모델이 없거나 종료돼 다음 모델로 가야 하는 오류인지."""
+    hay = (groq_error_detail(exc) + " " + str(getattr(exc, "message", "") or "")).lower()
+    return any(
+        word in hay
+        for word in (
+            "model_decommissioned",
+            "decommissioned",
+            "does not exist",
+            "model not found",
+            "invalid model",
+            "no longer supported",
+        )
+    )
+
+
+def groq_failure_error(errors):
+    """모든 Groq 모델이 실패했을 때 — 시도한 모델·원문 사유·한도 종류를 붙인다."""
+    tried = [str(name) for name, _ in (errors or []) if str(name or "").strip()]
+    status = int(getattr(errors[-1][1], "status", 0) or 0) if errors else 0
+    if status in GROQ_RATE_STATUSES:
+        message = GROQ_RATE_MESSAGE % (status or 429)
+    elif status in GROQ_TOO_LARGE_STATUSES:
+        message = (
+            "Groq 무료 한도(분당 8,000토큰)보다 요청이 큽니다(HTTP 413). "
+            "긴 원고는 Gemini 엔진으로 쓰거나 잠시 뒤 다시 시도해 주세요."
+        )
+    elif status in GROQ_TRANSIENT_STATUSES:
+        message = "Groq 서버가 지금 붐빕니다(HTTP %d). 잠시 뒤 다시 시도해 주세요." % (status or 503)
+    elif status == 401:
+        message = (
+            "Groq API 키가 올바르지 않습니다(HTTP 401). "
+            "console.groq.com/keys 에서 키를 다시 복사해 [API 설정]에 넣어 주세요."
+        )
+    else:
+        message = "Groq 호출이 모두 실패했습니다(HTTP %d)." % (status or 0)
+    if tried:
+        message += " 시도한 모델: " + " → ".join(tried)
+    reasons = []
+    for _name, exc in errors or []:
+        detail = groq_error_detail(exc)
+        if detail and detail not in reasons:
+            reasons.append(detail)
+    if reasons:
+        message += " · Groq 원문 — " + " / ".join(reasons)
+    return ApiError(message, status=status)
+
+
+def _groq_send(key, payload, timeout, retry_delays=(1.5,)):
+    """Groq 호출 1회 + 일시적 오류(5xx) 자동 재시도."""
+    headers = {"Authorization": "Bearer " + str(key), "Content-Type": "application/json"}
+    delays = tuple(retry_delays or ())
+    last = None
+    for attempt in range(len(delays) + 1):
+        try:
+            data, _ = http_json(GROQ_URL, method="POST", headers=headers, data=payload, timeout=timeout)
+            return data
+        except ApiError as exc:
+            last = exc
+            status = int(getattr(exc, "status", 0) or 0)
+            if status not in GROQ_TRANSIENT_STATUSES or attempt >= len(delays):
+                raise
+            time.sleep(delays[attempt])
+    if last is not None:
+        raise last
+    raise ApiError("Groq 호출에 실패했습니다. 잠시 뒤 다시 시도해 주세요.", status=502)
+
+
+def _groq_request(key, payload, timeout):
+    """요청이 크다고 거부(413)하면 max_tokens 를 낮춰 다시 보낸다 (v1.0.26).
+
+    Groq 무료 플랜은 분당 8,000토큰이라 16,384 같은 큰 출력 한도를 보내면 413 이 난다.
+    4,096 → 2,048 → 1,024 순서로 낮춰 보고, JSON 모드(response_format)를 거부하는 모델이면
+    그 항목만 빼고 한 번 더 보낸다.
+    """
+    body = dict(payload)
+    for _attempt in range(len(GROQ_OUTPUT_FALLBACKS) + 2):
+        try:
+            return _groq_send(key, body, timeout)
+        except ApiError as exc:
+            status = int(getattr(exc, "status", 0) or 0)
+            message = (groq_error_detail(exc) + " " + str(getattr(exc, "message", "") or "")).lower()
+            current = int(body.get("max_tokens") or 0)
+            if status in GROQ_TOO_LARGE_STATUSES and current > 512:
+                body["max_tokens"] = max(512, current // 2)
+                continue
+            if status == 400:
+                changed = False
+                if "response_format" in body and any(
+                    word in message
+                    for word in (
+                        "response_format",
+                        "json_object",
+                        "json mode",
+                        # JSON 모드로 만들다 실패(json_validate_failed)하면 일반 텍스트로 받아
+                        # parse_generation 의 JSON 복구에 맡긴다
+                        "json_validate_failed",
+                        "failed to generate valid json",
+                        "failed to validate json",
+                    )
+                ):
+                    body.pop("response_format", None)
+                    changed = True
+                if current > 512 and any(
+                    word in message for word in ("max_tokens", "max completion", "output tokens")
+                ):
+                    body["max_tokens"] = max(512, current // 2)
+                    changed = True
+                if changed:
+                    continue
+            raise
+    raise ApiError(
+        "Groq 요청이 너무 큽니다. 글 길이를 줄이거나 Gemini 엔진으로 다시 시도해 주세요.", status=413
+    )
+
+
+def call_groq(cfg, prompt, timeout=150, max_tokens=None, meta=None, temperature=None):
+    """Groq 무료 API 로 원고/JSON 을 만든다 (v1.0.26).
+
+    - 주 모델이 429(한도)·413(요청 큼)·5xx·모델 종료면 같은 모델을 다시 부르지 않고
+      예비 모델(openai/gpt-oss-20b → qwen/qwen3.8-27b)로 1회씩 넘어간다.
+    - 모두 실패하면 시도한 모델·Groq 원문 사유·한도 종류를 담은 한글 오류를 낸다.
+    """
+    groq_cfg = (cfg or {}).get("groq") or {}
+    key = str(groq_cfg.get("api_key") or "").strip()
+    if not key:
+        raise ApiError(
+            "Groq API 키가 없습니다. [API 설정] → Groq 에서 키를 넣어 주세요. "
+            "(console.groq.com/keys — 구글 로그인만 하면 무료, 카드 등록 없음)",
+            400,
+        )
+    primary = normalize_groq_model(groq_cfg.get("model") or GROQ_DEFAULT_MODEL)
+    candidates = [primary]
+    for name in groq_fallback_chain(cfg, primary):
+        if name not in candidates:
+            candidates.append(name)
+    record_call("groq")
+    errors = []
+    data = None
+    used = primary
+    for name in candidates:
+        payload = {
+            "model": name,
+            "messages": [{"role": "user", "content": prompt}],
+            # 다듬기(교정) 호출은 원문을 그대로 두고 문장만 고쳐야 해서 온도를 낮춘다
+            "temperature": 0.9 if temperature is None else float(temperature),
+            "top_p": 0.95,
+            "max_tokens": groq_output_limit(name, max_tokens),
+            # Gemini 의 responseMimeType=application/json 과 같은 역할. 거부하면 자동으로 뺀다.
+            "response_format": {"type": "json_object"},
+            "stream": False,
+        }
+        try:
+            data = _groq_request(key, payload, timeout)
+            used = name
+            break
+        except ApiError as exc:
+            errors.append((name, exc))
+            status = int(getattr(exc, "status", 0) or 0)
+            if status in (401, 403):
+                raise ApiError(
+                    "Groq API 키가 올바르지 않거나 권한이 없습니다(HTTP %d). "
+                    "console.groq.com/keys 에서 키를 다시 복사해 [API 설정]에 넣어 주세요." % status,
+                    status=status,
+                )
+            retryable = (
+                status in GROQ_RATE_STATUSES
+                or status in GROQ_TOO_LARGE_STATUSES
+                or status in GROQ_TRANSIENT_STATUSES
+                or status == 0
+                or (status == 400 and groq_model_missing(exc))
+            )
+            if not retryable:
+                raise
+            index = candidates.index(name)
+            if index + 1 < len(candidates):
+                try:
+                    print(
+                        "[Groq] %s HTTP %s → %s 로 전환해 1회 시도합니다."
+                        % (name, status or "연결실패", candidates[index + 1])
+                    )
+                except Exception:  # noqa: BLE001 — 콘솔 인코딩(cp949 등) 때문에 호출이 끊기지 않게
+                    pass
+            continue
+    if data is None:
+        raise groq_failure_error(errors)
+    if isinstance(meta, dict):
+        meta["provider"] = AI_PROVIDER_GROQ
+        meta["model_requested"] = primary
+        meta["model_used"] = used
+        meta["model_switched"] = used != primary
+        # Groq 는 구글 검색 Grounding 이 없다 — 서버가 모은 뉴스 팩트만 쓴다.
+        meta.setdefault("grounding", {"used": False, "sources": []})
+    return groq_text(data)
+
+
+def call_ai(cfg, prompt, timeout=150, max_tokens=None, grounding=False, meta=None, temperature=None):
+    """[API 설정]의 AI 엔진(자동/Gemini/Groq)에 따라 부를 곳을 고르는 통합 라우터 (v1.0.26).
+
+    - auto  : Gemini 로 먼저 부르고, 429(할당량)·연결 실패·5xx 면 Groq 으로 넘어간다.
+    - gemini: Gemini 만 부른다. (Gemini 키가 없고 Groq 키만 있으면 Groq 으로 동작)
+    - groq  : Groq 만 부른다.
+    어느 엔진이 실제로 답했는지는 meta['provider']·meta['provider_switched'] 에 남는다.
+    """
+    chain = ai_chain(cfg)
+    if not chain:
+        if ai_provider(cfg) == AI_PROVIDER_GROQ:
+            raise ApiError(
+                "Groq API 키가 없습니다. [API 설정]의 Groq 칸에 키를 넣거나 AI 엔진을 '자동'으로 바꿔 주세요. "
+                "(console.groq.com/keys — 무료, 카드 등록 없음)",
+                400,
+            )
+        raise ApiError(ai_no_key_message(), 400)
+    requested = chain[0]
+    errors = []
+    if isinstance(meta, dict):
+        meta["provider_requested"] = requested
+        meta.setdefault("grounding", {"used": False, "sources": []})
+    for name in chain:
+        try:
+            if name == AI_PROVIDER_GROQ:
+                text = call_groq(
+                    cfg, prompt, timeout=timeout, max_tokens=max_tokens, temperature=temperature, meta=meta
+                )
+            else:
+                text = call_gemini(
+                    cfg,
+                    prompt,
+                    timeout=timeout,
+                    max_tokens=max_tokens,
+                    grounding=grounding,
+                    meta=meta,
+                    temperature=temperature,
+                )
+            if isinstance(meta, dict):
+                meta["provider"] = name
+                meta["provider_label"] = "Groq" if name == AI_PROVIDER_GROQ else "Gemini"
+                meta["provider_switched"] = name != requested
+                if errors:
+                    meta["switched_reason"] = _short(str(getattr(errors[0][1], "message", "") or ""), 160)
+            return text
+        except ApiError as exc:
+            errors.append((name, exc))
+            status = int(getattr(exc, "status", 0) or 0)
+            can_failover = (
+                name == AI_PROVIDER_GEMINI
+                and AI_PROVIDER_GROQ in chain
+                and status in (GEMINI_QUOTA_STATUS, 0) + GEMINI_TRANSIENT_STATUSES
+            )
+            if not can_failover:
+                if len(errors) > 1:
+                    # 마지막 엔진까지 실패 — 아래에서 두 엔진의 사유를 함께 보여 준다
+                    break
+                raise
+            try:
+                print("[AI] Gemini (HTTP %s) → Groq 로 전환해 1회 시도합니다." % (status or "연결실패"))
+            except Exception:  # noqa: BLE001
+                pass
+            continue
+    first_name, first_exc = errors[0]
+    last_name, last_exc = errors[-1]
+    if len(errors) > 1:
+        raise ApiError(
+            "Gemini 와 Groq 모두 응답하지 않았습니다. %s: %s · %s: %s"
+            % (
+                first_name,
+                _short(str(getattr(first_exc, "message", "") or ""), 200),
+                last_name,
+                _short(str(getattr(last_exc, "message", "") or ""), 200),
+            ),
+            status=int(getattr(last_exc, "status", 0) or 0),
+        )
+    raise last_exc
 
 
 # --- Gemini JSON 응답 복구 (v1.0.9) -------------------------------------------
@@ -9772,11 +10289,15 @@ def apply_faq_option(structure, mode="none"):
 
 
 def call_gemini_stock(cfg, prompt, quote_count=0, timeout=150, grounding=False, meta=None):
-    """종목이 10개 넘을 때만 큰 출력 한도·긴 대기시간으로 부른다 (기본이면 예전과 똑같이)."""
+    """원고 생성 진입점 — v1.0.26 부터는 AI 엔진(자동/Gemini/Groq) 라우터를 탄다.
+
+    이름은 예전 호출부·테스트와 맞추기 위해 그대로 두었고, 실제 호출은 `call_ai()` 가 고른다.
+    종목이 10개 넘으면 큰 출력 한도·긴 대기시간으로 부른다.
+    """
     limit = gemini_max_output_tokens(quote_count)
     if limit > GEMINI_MAX_OUTPUT_TOKENS:
         # 표 20행 + 개별 풀이 20개는 생성에 오래 걸린다 → 끊기지 않게 240초
-        return call_gemini(
+        return call_ai(
             cfg,
             prompt,
             timeout=max(int(timeout or 0), 240),
@@ -9784,7 +10305,7 @@ def call_gemini_stock(cfg, prompt, quote_count=0, timeout=150, grounding=False, 
             grounding=grounding,
             meta=meta,
         )
-    return call_gemini(cfg, prompt, timeout=timeout, grounding=grounding, meta=meta)
+    return call_ai(cfg, prompt, timeout=timeout, grounding=grounding, meta=meta)
 
 
 def build_generation_prompt(ctx, cfg=None):
@@ -11963,8 +12484,14 @@ def status_payload():
         ],
         "pinned_links": pinned_links_config(cfg),
         "naver_api_mode": nmode,
+        # v1.0.26) AI 엔진 선택 — 화면이 '자동/Gemini/Groq' 중 무엇으로 도는지 보여 준다
+        "ai_provider": ai_provider(cfg),
+        "ai_provider_label": ai_provider_label(cfg),
+        "ai_engines": list(ai_chain(cfg)),
         "ready": {
+            "ai": has_ai(cfg),
             "gemini": has_gemini(cfg),
+            "groq": has_groq(cfg),
             "searchad": has_searchad(cfg),
             "naver_open": has_naver_open(cfg),
             "unsplash": has_unsplash(cfg),
@@ -11972,6 +12499,10 @@ def status_payload():
         },
         "notes": {
             "gemini": "무료 한도 기본값은 하루 250회·분당 10회입니다. 실제 한도가 다르면 API 설정에서 숫자를 바꾸세요.",
+            "groq": (
+                "Groq 무료 플랜은 카드 없이 쓸 수 있고, 한도는 분당 30회·하루 1,000회·분당 8,000토큰·"
+                "하루 200,000토큰입니다. 긴 원고(10종목 이상)는 분당 토큰 한도에 걸릴 수 있어 Gemini 가 낫습니다."
+            ),
             "searchad": "검색광고 API 는 공식 일일 한도가 공개돼 있지 않아 호출 횟수만 표시합니다.",
             "naver_open": naver_note,
             "unsplash": "Unsplash Demo 앱은 시간당 50회 기준입니다 (Production 승인 시 5,000회).",
@@ -12164,15 +12695,16 @@ def api_blueprint(body):
     base["keyword"] = keyword
     base["mode"] = mode
     base["issue_news"] = ctx["issueNews"]
-    if not has_gemini(cfg):
+    if not has_ai(cfg):
         base["fallback"] = True
         base["warning"] = (
-            "Gemini 키가 없어 기본 설계도로 보여드립니다. [API 설정]에서 키를 넣으면 주제에 맞춰 다시 짜 줍니다."
+            "AI 키가 없어 기본 설계도로 보여드립니다. [API 설정]에서 Gemini 또는 Groq(무료) 키를 넣으면 "
+            "주제에 맞춰 다시 짜 줍니다."
         )
         base["usage"] = usage_summary(cfg)
         return base
     try:
-        raw = call_gemini(cfg, build_blueprint_prompt(ctx, cfg), timeout=120)
+        raw = call_ai(cfg, build_blueprint_prompt(ctx, cfg), timeout=120)
         parsed = parse_blueprint(raw)
         if not parsed:
             raise ApiError("설계도 응답을 이해하지 못했습니다.", 502)
@@ -12889,11 +13421,11 @@ def auto_polish_draft(
     if not issues:
         result.update({"remaining": keys, "message": "고칠 문장을 찾지 못했습니다."})
         return result
-    if not has_gemini(cfg):
+    if not has_ai(cfg):
         result.update({
             "ok": False,
             "remaining": keys,
-            "message": "Gemini API 키가 없어 자동 다듬기를 건너뛰었습니다.",
+            "message": "AI API 키가 없어 자동 다듬기를 건너뛰었습니다. [API 설정]에서 Gemini 또는 Groq(무료) 키를 넣어 주세요.",
         })
         return result
     prompt = build_polish_prompt(
@@ -12902,7 +13434,7 @@ def auto_polish_draft(
     result["called"] = True
     try:
         # 걸린 문장만 정확히 바꾸는 작업이라 온도를 낮춘다(창작 금지)
-        raw = call_gemini(cfg, prompt, timeout=120, temperature=POLISH_TEMPERATURE)
+        raw = call_ai(cfg, prompt, timeout=120, temperature=POLISH_TEMPERATURE)
     except ApiError as exc:
         result.update({
             "ok": False,
@@ -13028,9 +13560,9 @@ def api_polish(body):
             "message": "걸린 항목이 없습니다.",
             "usage": usage_summary(cfg),
         }
-    if not has_gemini(cfg):
+    if not has_ai(cfg):
         raise ApiError(
-            "Gemini API 키가 없어 자동 다듬기를 할 수 없습니다. [API 설정]에서 키를 넣어 주세요.",
+            "AI API 키가 없어 자동 다듬기를 할 수 없습니다. [API 설정]에서 Gemini 또는 Groq(무료) 키를 넣어 주세요.",
             400,
         )
     result = auto_polish_draft(

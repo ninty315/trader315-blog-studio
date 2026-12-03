@@ -1,4 +1,4 @@
-# Trader315 Blog Studio v1.0.25
+# Trader315 Blog Studio v1.0.26
 
 네이버 블로그 `blog.naver.com/trader315` 전용 **로컬 원고 스튜디오**입니다.
 정책·거시 빅이슈 속보 → 오늘 핫이슈 → 키워드 분석 → 내 글 원클릭 학습 → 종목 수치 → AI 원고(내 생각 반영) → 썸네일 이미지(차트 배경 합성·클릭 복사) → 홈판 체크리스트 → **1초 복붙**까지 한 화면에서 끝납니다.
@@ -11,10 +11,10 @@
 
 ## 1. 실행
 
-1. 압축을 풀어 원하는 폴더에 둡니다. (예: `C:\Trader315_BlogStudio_v1.0.25`)
+1. 압축을 풀어 원하는 폴더에 둡니다. (예: `C:\Trader315_BlogStudio_v1.0.26`)
    - 이전 폴더에 **그대로 덮어써도** 됩니다. `data/` 와 `.env` 는 그대로 두면 API 키·학습 글이 유지됩니다.
 2. **`start_blog_studio.bat`** (또는 `Trader315_블로그_스튜디오.bat`) 을 더블클릭합니다.
-   - 켤 때마다 **깃허브에서 새 버전을 먼저 확인**합니다. 새 버전이 있으면 코드만 자동으로 받아 오고, 없거나 인터넷이 막히면 한 줄 안내만 남기고 그대로 켜집니다. ([8-2. v1.0.23 변경 내용](#8-2-v1023-변경-내용))
+   - 켤 때마다 **깃허브에서 새 버전을 먼저 확인**합니다. 새 버전이 있으면 코드만 자동으로 받아 오고, 없거나 인터넷이 막히면 한 줄 안내만 남기고 그대로 켜집니다. ([8-3. v1.0.23 변경 내용](#8-3-v1023-변경-내용))
 3. 검은 창이 뜨고 브라우저가 자동으로 `http://127.0.0.1:8766` 을 엽니다.
 4. 끌 때는 검은 창에서 `Ctrl+C` 를 누르거나 창을 닫으면 됩니다.
 
@@ -31,7 +31,7 @@
 
 | 기능 | 필요한 키 | 발급 위치 | 무료 한도(기본값) |
 |---|---|---|---|
-| AI 원고 생성 | Gemini `API Key` | <https://aistudio.google.com/apikey> | 하루 250회 · 분당 10회 |
+| AI 원고 생성 | Gemini `API Key` **또는** Groq `API Key` (v1.0.26, 카드 불필요) | <https://aistudio.google.com/apikey> / <https://console.groq.com/keys> | Gemini 하루 250회 · 분당 10회 / Groq 분당 30회·하루 1,000회·분당 8,000토큰 |
 | 검색량·세부키워드 | 검색광고 `Customer ID` · `Access License` · `Secret Key` | <https://searchad.naver.com> → 도구 → API 사용 관리 | 공식 한도 비공개(호출 횟수만 표시) |
 | 상위 1~3위·문서 수·**최신 뉴스** | 네이버 검색 `Client ID` · `Client Secret` (발급 방식 선택) | <https://console.ncloud.com> → Services → Application Services → **NAVER API HUB** (아래 2-2 참고) | 하루 25,000회 · 한 달 775,000회 (블로그+뉴스 합산) |
 | 무료 사진 3장 | Unsplash `Access Key` (또는 Pexels `API Key`) | <https://unsplash.com/developers> / <https://www.pexels.com/api/> | 시간당 50회 / 200회 |
@@ -51,7 +51,8 @@
 - 파일 이름을 **`.env`** 로 바꿔 앱 폴더(`blog_studio.py` 옆)에 두기만 해도 앱이 켜질 때 **자동으로 읽습니다.**
 - `.env` 에 값이 있는 항목은 `data/config.json` 보다 **우선** 적용됩니다. (빈 값은 무시)
 - 서식은 평범한 `KEY=VALUE` 입니다. `#` 주석, `export` 접두사, 따옴표 값도 읽습니다.
-  - `GEMINI_API_KEY`, `NAVER_AD_CUSTOMER_ID`, `NAVER_AD_ACCESS_LICENSE`, `NAVER_AD_SECRET_KEY`,
+  - `AI_PROVIDER`, `GROQ_API_KEY`, `GROQ_MODEL`,
+    `GEMINI_API_KEY`, `NAVER_AD_CUSTOMER_ID`, `NAVER_AD_ACCESS_LICENSE`, `NAVER_AD_SECRET_KEY`,
     `NAVER_API_MODE`, `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`, `UNSPLASH_ACCESS_KEY`, `PEXELS_API_KEY`,
     `GEMINI_MODEL`, `GEMINI_DAILY_LIMIT`, `NAVER_OPEN_DAILY_LIMIT`, `INTERNAL_LINKS` …
 - 예시 파일 `.env.example` 이 들어 있습니다. 복사해서 값만 채우면 됩니다.
@@ -88,6 +89,21 @@
 > - Application 에 **검색** 권한을 등록하지 않으면 401(인증 실패)이 납니다.
 > - v1.0 에서 쓰던 개발자센터 키가 이미 저장돼 있으면, 업데이트 후에도 자동으로 **구 개발자센터(레거시)** 로 인식해 그대로 동작합니다. 키를 새로 받으면 드롭다운만 `NAVER API HUB` 로 바꾸면 됩니다.
 > - 검색 API 중 **쇼핑·책·전문자료** 검색은 이관 대상이 아니고 2026-07-31 부로 완전히 종료됐습니다. (블로그 검색과는 무관합니다)
+
+### 2-3. Groq 무료 키 — Gemini 한도가 막힐 때 쓰는 두 번째 AI (v1.0.26)
+
+Gemini 무료 한도(하루 250회)가 막히면 원고 생성이 그대로 멈췄습니다. v1.0.26 부터는 **Groq** 을 두 번째 AI 엔진으로 쓸 수 있습니다. **카드 등록 없이** 구글 로그인만 하면 무료 키가 나옵니다.
+
+1. <https://console.groq.com/keys> → 구글 로그인 → **[Create API Key]** → `gsk_...` 복사
+2. 앱 **[API 설정]** → **AI 엔진 선택** 에서 `자동 (Gemini → 429 시 Groq 전환)` 또는 `Groq (무료 · 카드 불필요)` 선택
+3. **Groq (무료 AI · 카드 불필요)** 칸에 키를 붙여넣고 저장 (모델은 `openai/gpt-oss-120b` 그대로 두면 됩니다)
+
+- **자동** 은 Gemini 로 먼저 쓰고, Gemini 가 429(무료 할당량 초과)나 연결 실패면 **Groq 으로 자동 전환**합니다. 어느 엔진이 답했는지는 화면 오른쪽 위 `AI 엔진` 힌트와 응답 메타에 남습니다.
+- **Groq 키만 넣고 Gemini 키를 비워 두면** 엔진을 `자동`·`Gemini` 로 두어도 Groq 으로 동작합니다.
+- 무료 한도: **분당 30회 · 하루 1,000회 · 분당 8,000토큰 · 하루 200,000토큰**. 분당 토큰이 8,000 이라 10종목 이상 긴 원고는 잘릴 수 있습니다 — 그때는 Gemini 가 낫습니다.
+- 429·413(요청이 큼)·일시 오류면 같은 모델을 다시 부르지 않고 예비 모델(`openai/gpt-oss-20b` → `qwen/qwen3.8-27b`)로 1회씩 넘어가고, 모두 막히면 시도한 모델과 Groq 원문 사유를 한글 오류로 보여 줍니다.
+- 2026-08-16 부로 `llama-3.3-70b-versatile`·`llama-3.1-8b-instant` 가 무료 플랜에서 종료됐습니다. 예전 이름을 넣어 두어도 새 모델로 바꿔 부르니 그대로 쓰시면 됩니다.
+- `.env`·`~/.trader315` 백업에 `AI_PROVIDER`·`GROQ_API_KEY`·`GROQ_MODEL` 이 함께 저장돼 PC 를 옮겨도 유지됩니다.
 
 ---
 
@@ -147,7 +163,7 @@
 ### ③ 종목 수치
 - `로보티즈, 레인보우로보틱스, 삼현` 처럼 쉼표로 구분해 넣고 **[현재 시세 가져오기]**. **한 번에 최대 25개**까지 됩니다. (v1.0.7)
 - **[🔍 관련주 자동 찾기] (v1.0.7)**: 입력창에 테마명 하나(`2차전지`·`로봇`·`반도체`·`화장품`)만 넣거나 ①번 키워드를 분석한 뒤 누르면, 네이버 금융 테마에서 관련 종목을 최대 20개 찾아 **입력창과 표를 한 번에 채우고** 시총·거래대금을 실측으로 붙입니다. 채워진 이름을 지우거나 더한 뒤 **[현재 시세 가져오기]** 를 다시 누르면 그 목록으로 갱신됩니다.
-  - 테마에서 못 찾으면 네이버 뉴스 검색 + 주식 자동완성(+Gemini 키가 있으면 1회)으로 상장사 이름을 추려 시세를 붙입니다.
+  - 테마에서 못 찾으면 네이버 뉴스 검색 + 주식 자동완성(+AI 키가 있으면 1회, Gemini 또는 Groq)으로 상장사 이름을 추려 시세를 붙입니다.
 - **현재가·등락률·시가총액**과 **최근 1개월 최대 거래대금 (v1.0.10)** 을 네이버 금융에서 가져옵니다.
   - 거래대금은 **최근 1개월(20~22거래일) 중 가장 컸던 날**의 값입니다. 표에는 `6조 8,723억 / 11/6 · 오늘 2조 5,181억` 처럼 **최대값·날짜·오늘 값**이 함께 나옵니다.
   - 장 시작 전이라 오늘 거래대금이 0이면 `장 시작 전`으로 표시합니다 (0원으로 계산하지 않음).
@@ -187,7 +203,7 @@
 - **하단 Q&A — 필요할 때만 (v1.0.14)**: ④번 맨 아래 **[하단 Q&A]** 에서 고릅니다 — `넣지 않음 (기본)` / `필요시 AI 판단` / `꼭 넣기`. 기본값에서는 원고 끝에 Q&A가 붙지 않고, 체크리스트에도 Q&A 항목이 생기지 않습니다.
 - **테마·관련주 글은 3단 양식입니다 (v1.0.19)**: 비교표를 넣지 않고, 도입 직후 바로 전 종목을 `1. 종목명(코드)` 번호 소제목으로 떼어내 사업 위치·시총/거래대금·차트 흐름·모멘텀을 개별로 풀어 씁니다. 마지막은 고정 엔딩·면책 뒤 **맨 하단 📌 3대 칼럼 박스**로 끝납니다.
 - **하단 3대 칼럼 박스 (v1.0.19)**: [API 설정] → **테마 글 하단 3대 칼럼 박스**에서 제목·문구·URL 을 바꿀 수 있습니다. 기본값은 지지·저항선 / 강한 종목 기준 / 재무제표 보는 법 3편입니다.
-- **종목은 넣은 만큼 다 씁니다 (v1.0.14 · v1.0.21)**: 20종목을 넣으면 20종목 전부를 본문 개별 풀이(테마 모드는 번호 소제목)에 넣습니다. 분량은 종목 수에 맞춰 자동으로 늘어나고(15종목 이상 `4,500~9,500자`, 출력 토큰 32768), 1차 생성에서 빠진 종목은 **다시 생성하지 않고** 결과 상태줄에 `종목 반영: 20 / 20개` 와 빠진 이름으로만 알려 줍니다(글 1편 = Gemini 1회).
+- **종목은 넣은 만큼 다 씁니다 (v1.0.14 · v1.0.21)**: 20종목을 넣으면 20종목 전부를 본문 개별 풀이(테마 모드는 번호 소제목)에 넣습니다. 분량은 종목 수에 맞춰 자동으로 늘어나고(15종목 이상 `4,500~9,500자`, 출력 토큰 32768), 1차 생성에서 빠진 종목은 **다시 생성하지 않고** 결과 상태줄에 `종목 반영: 20 / 20개` 와 빠진 이름으로만 알려 줍니다(글 1편 = AI 1회 — Gemini 또는 Groq).
 - **내부 링크**(체크)를 정하고 **[AI 원고 생성]**. 20~40초 걸립니다.
 - 결과: **제목 3~5안 + 본문 + 태그 15개 + 썸네일 문구 2안**.
 - **내부 링크 자동 채우기 (v1.0.2)**: **[내 블로그 글 지금 불러오기]** 를 누르면 내 네이버 블로그 최신 글(최대 20개)이 링크 후보에 자동으로 들어옵니다.
@@ -239,12 +255,12 @@
 ## 4. 폴더 구조
 
 ```
-Trader315_BlogStudio_v1.0.25/
+Trader315_BlogStudio_v1.0.26/
 ├ start_blog_studio.bat      실행 파일 (자동 업데이트 → 스튜디오 실행)
 ├ Trader315_블로그_스튜디오.bat  위 실행 파일을 부르는 한글 이름 파일
 ├ blog_studio.py             서버 + 모든 기능 (파이썬 표준 라이브러리만)
 ├ auto_update.py             깃허브 자동 업데이트 (v1.0.23 · 표준 라이브러리만)
-├ VERSION                    지금 버전 (1.0.25) — 업데이트가 이 값을 비교합니다
+├ VERSION                    지금 버전 (1.0.26) — 업데이트가 이 값을 비교합니다
 ├ .gitignore                 .env·data/ 가 깃허브에 올라가지 않게 막는 목록
 ├ .env.example               설정 예시 (복사해서 .env 로 쓰거나 불러오기)
 ├ .env                       ← 저장하면 자동 생성 (API 키 동기화, 남에게 보내지 말 것 / 깃허브 제외)
@@ -321,7 +337,34 @@ python -m unittest discover -s tests -v
 
 ---
 
-## 8. v1.0.25 변경 내용
+## 8. v1.0.26 변경 내용
+
+**① Groq 무료 API 를 두 번째 AI 엔진으로 붙였습니다**
+
+- Gemini 무료 한도(HTTP 429)가 막히면 원고 생성이 그대로 멈추던 문제를 없애기 위해, **Groq**(<https://api.groq.com/openai/v1/chat/completions>)을 붙였습니다. 키는 <https://console.groq.com/keys> 에서 **구글 로그인만 하면 카드 없이** 무료로 나옵니다.
+- `call_groq()` 는 파이썬 표준 라이브러리 `urllib.request` 만 씁니다(외부 패키지 0개 그대로). OpenAI 호환 `POST /openai/v1/chat/completions` 에 `Authorization: Bearer <키>` 로 보내고 `choices[0].message.content` 를 읽습니다.
+- `call_ai()` 통합 라우터가 [API 설정]의 **AI 엔진** 에 따라 부를 곳을 고릅니다. 원고 생성 · `[제목·글 구조 먼저 추천받기]` · `[종목 자동 찾기]` · `[내 말투 DNA 추출]` · `[✨ 걸린 항목 자동 다듬기]` · 모순 문장 보정 · 빠진 종목 보완이 **모두 이 라우터**를 탑니다.
+  - `자동` — Gemini 로 먼저 쓰고, 429(할당량)·연결 실패·5xx 면 Groq 으로 넘어갑니다.
+  - `Groq` — Groq 만 씁니다. (Groq 키가 없으면 명확한 한글 안내)
+  - `Gemini` — Gemini 만 씁니다. 단, Gemini 키가 비어 있고 Groq 키만 있으면 Groq 으로 동작합니다.
+- 모델: 기본 **`openai/gpt-oss-120b`**, 예비 **`openai/gpt-oss-20b` → `qwen/qwen3.8-27b`**.
+  - 2026-08-16 부로 `llama-3.3-70b-versatile`·`llama-3.1-8b-instant` 가, 2026-07-17 부로 `qwen/qwen3-32b` 가 무료 플랜에서 종료됐습니다. 설정에 그 이름이 남아 있으면 `GROQ_RETIRED_MODELS` 가 새 모델로 바꿔 부릅니다.
+- `max_tokens` 는 무료 **분당 8,000토큰** 한도를 지키도록 기본 8,192 로 두고, 모델별 상한(예: gpt-oss 65,536 · qwen3.8-27b 16,384)을 넘지 않게 자릅니다. 413(요청이 큼)이 오면 4,096 → 2,048 → 1,024 로 낮춰 다시 보냅니다.
+- 429·413·일시 오류면 같은 모델을 다시 부르지 않고 예비 모델로 1회씩만 넘어가며, 모두 막히면 `시도한 모델: … · Groq 원문 — …` 과 한도 종류(분당/하루)를 한글 오류로 보여 줍니다. 모델 종료(`model_decommissioned`) 오류도 다음 모델로 넘어갑니다.
+
+**② [API 설정] 에 AI 엔진 선택 · Groq 키 · Groq 모델 칸을 추가**
+
+- **AI 엔진** 드롭다운: `자동 (Gemini → 429 시 Groq 전환)` / `Groq (무료 · 카드 불필요)` / `Gemini`
+- **Groq API Key** (마스킹 저장 · [저장된 키 지우기]) · **Groq 모델** (기본 `openai/gpt-oss-120b`)
+- 화면 오른쪽 위 AI 힌트(`자동 · Gemini → Groq 연결됨`)와 상단 안내 배너가 두 엔진을 함께 봅니다.
+- 설정은 `data/config.json` 과 `.env` 에 함께 저장되고, `~/.trader315` 백업·복원에도 `AI_PROVIDER`·`GROQ_API_KEY`·`GROQ_MODEL` 이 들어갑니다.
+
+- **버전**: `v1.0.26` (`blog_studio.py` `VERSION`, `VERSION` 파일, 화면 상단, README, 실행 bat 2개, `app.js`·`style.css` 머리글). `data/`·`.env`·`~/.trader315` 는 그대로 씁니다.
+- **회귀 테스트**: `TestGroqV1026` — Groq 요청(엔드포인트·Bearer 헤더·모델·max_tokens 상한·JSON 모드)·응답 파싱·429/413/모델 종료 시 예비 모델 전환(같은 모델 재호출 없음)·예전 모델 이름 자동 변환·`자동` 모드에서 Gemini 429 → Groq 폴백과 메타(`provider`·`provider_switched`)·두 엔진 모두 실패 시 한글 오류·엔진 선택(`gemini`/`groq`/Groq 키만 있는 경우)·설정 저장·`.env` 동기화(`AI_PROVIDER`·`GROQ_API_KEY`·`GROQ_MODEL`)·상태 응답(`ready.ai`·`ready.groq`)을 검사합니다.
+- **테스트**(직접): `python -m unittest tests.test_blog_studio.TestGroqV1026 -v`
+- **배포**: 코드를 깃허브 `ninty315/trader315-blog-studio` `main` 에 올리면, 사용자 PC 는 스튜디오를 켜는 `start_blog_studio.bat` 이 `auto_update.py` 로 `VERSION` 을 비교해 코드만 자동으로 받아 옵니다. (`.env`·`data/` 는 그대로)
+
+## 8-1. v1.0.25 변경 내용
 
 **① 실행 bat 을 Windows 에서 바로 열리게 고쳤습니다 — 순수 ASCII + CRLF**
 
@@ -338,7 +381,7 @@ python -m unittest discover -s tests -v
 - **테스트**(직접): `python -m unittest tests.test_blog_studio.TestBatLineEndingsV1025 -v`
 - **배포**: 코드를 깃허브 `ninty315/trader315-blog-studio` `main` 에 올리면, 사용자 PC 는 스튜디오를 켜는 `start_blog_studio.bat` 이 `auto_update.py` 로 `VERSION` 을 비교해 코드만 자동으로 받아 옵니다. (`.env`·`data/` 는 그대로)
 
-## 8-1. v1.0.24 변경 내용
+## 8-2. v1.0.24 변경 내용
 
 **① HTTP 429 일 때 다른 모델로 자동 전환 — 같은 모델 재시도는 하지 않습니다**
 
@@ -362,7 +405,7 @@ python -m unittest discover -s tests -v
 - **테스트**(직접): `python -m unittest tests.test_blog_studio.TestGeminiQuotaFailoverV1024 -v`
 - **배포**: 코드를 깃허브 `ninty315/trader315-blog-studio` `main` 에 올리면, 사용자 PC 는 스튜디오를 켜는 `start_blog_studio.bat` 이 `auto_update.py` 로 `VERSION` 을 비교해 코드만 자동으로 받아 옵니다. (`.env`·`data/` 는 그대로)
 
-## 8-2. v1.0.23 변경 내용
+## 8-3. v1.0.23 변경 내용
 
 **① 깃허브 자동 업데이트 — 새 버전 zip 을 다시 풀지 않아도 됩니다**
 
@@ -385,8 +428,8 @@ python -m unittest discover -s tests -v
 
 1. 코드를 고치고 `blog_studio.py` 의 `VERSION` 과 `VERSION` 파일을 **함께** 올립니다. (예: 둘 다 `1.0.25`)
 2. `python -m unittest tests.test_blog_studio` 로 전체 테스트가 통과하는지 확인합니다.
-3. `python build_zip.py` 로 `downloads/Trader315_BlogStudio_v1.0.25.zip` 을 만듭니다.
-4. 깃허브에 올립니다 — `git add -A && git commit -m "v1.0.25 …" && git push`
+3. `python build_zip.py` 로 `downloads/Trader315_BlogStudio_v1.0.26.zip` 을 만듭니다.
+4. 깃허브에 올립니다 — `git add -A && git commit -m "v1.0.26 …" && git push`
 5. 그다음에 스튜디오를 켜면 (`start_blog_studio.bat`) 자동으로 새 버전을 받아 옵니다. (이미 켜 둔 창이 있으면 창을 닫고 다시 켜야 새 코드로 뜸니다)
 - 깃허브에 올라가는 것은 코드뿐입니다. `.env`·`data/` 는 `.gitignore` 가 막고, `git status` 에도 나타나지 않습니다.
 
@@ -400,7 +443,7 @@ python -m unittest discover -s tests -v
 - **회귀 테스트**: `TestAutoUpdateV1023` — 버전 파싱·비교(`1.0.9 < 1.0.10`)·오프라인 폴백(경고 한 줄, 파일 그대로)·`.env`/`data/` 보존 덮어쓰기·보호 파일 건너뛰기·경로 탈출 차단·`--check`·`--force`·배치의 실행 순서(`auto_update.py` → `blog_studio.py`)·`VERSION` 파일과 `blog_studio.py` 의 값 일치를 검사합니다.
 - **테스트**(직접): `python -m unittest tests.test_blog_studio -v`, 자동 업데이트만: `python -m unittest tests.test_blog_studio.TestAutoUpdateV1023 -v`
 
-## 8-3. v1.0.22 변경 내용
+## 8-4. v1.0.22 변경 내용
 
 **① 차트·재무제표 복사 이미지 — 블로그 모바일에서 읽히는 크기로**
 

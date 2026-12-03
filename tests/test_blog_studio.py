@@ -941,7 +941,7 @@ class TestHttpApi(TempDataCase):
         status, data = self.json_call("/api/health")
         self.assertEqual(status, 200)
         self.assertEqual(data["version"], bs.VERSION)
-        self.assertEqual(data["version"], "1.0.25")
+        self.assertEqual(data["version"], "1.0.26")
 
     def test_static_app_js_serves_thumbnail_code(self):
         status, headers, raw = self.call("/app.js")
@@ -1031,6 +1031,7 @@ class TestHttpApi(TempDataCase):
             captured["prompt"] = prompt
             return payload
 
+        bs.update_config({"gemini": {"api_key": "TEST-GEMINI-KEY"}})
         with mock.patch.object(bs, "call_gemini", side_effect=fake_gemini):
             status, data = self.json_call(
                 "/api/generate",
@@ -1055,6 +1056,7 @@ class TestHttpApi(TempDataCase):
 
     def test_generate_recovers_broken_gemini_json(self):
         """v1.0.9) 이스케이프 안 된 따옴표로 JSON 이 깨져도 화면에 제목·태그·줄바꿈이 살아 있어야 한다."""
+        bs.update_config({"gemini": {"api_key": "TEST-GEMINI-KEY"}})
         with mock.patch.object(bs, "call_gemini", return_value=GEN_BROKEN_JSON):
             status, data = self.json_call(
                 "/api/generate",
@@ -1174,6 +1176,7 @@ class TestHttpApi(TempDataCase):
             return {"total": 10, "items": [{"title": "t", "link": "https://blog.naver.com/a/1", "description": "d"}]}
 
         bs.update_config({
+            "gemini": {"api_key": "TEST-GEMINI-KEY"},
             "searchad": {"customer_id": "1", "access_license": "L", "secret_key": "S"},
             "naver_open": {"client_id": "c", "client_secret": "s"},
         })
@@ -2338,7 +2341,7 @@ class TestUiAssets(unittest.TestCase):
     def test_version_matches(self):
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.25")
+        self.assertEqual(bs.VERSION, "1.0.26")
 
 
 # ---------------------------------------------------------------------------
@@ -2953,9 +2956,9 @@ class TestUiAssetsV105(unittest.TestCase):
         self.assertIn(".macro-grid", css)
         self.assertIn(".macro-card", css)
         self.assertIn(".macro-auto.on", css)
-        self.assertIn("v1.0.25", css)
+        self.assertIn("v1.0.26", css)
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.25", bat)
+        self.assertIn("v1.0.26", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("정책·거시 빅이슈 속보", readme)
@@ -3239,7 +3242,7 @@ class TestUiAssetsV106(unittest.TestCase):
     def test_version_label_is_current(self):
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.25")
+        self.assertEqual(bs.VERSION, "1.0.26")
 
 
 # ---------------------------------------------------------------------------
@@ -3316,12 +3319,12 @@ class TestUiAssetsV107(unittest.TestCase):
         self.assertIn(".thumb-canvas-grid", css)
         self.assertIn(".thumb-bg-drop", css)
         self.assertIn("aspect-ratio:1/1", css)
-        self.assertIn("v1.0.25", css)
+        self.assertIn("v1.0.26", css)
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.25")
+        self.assertEqual(bs.VERSION, "1.0.26")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.25", bat)
+        self.assertIn("v1.0.26", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("내 차트 배경 얹기", readme)
@@ -3694,6 +3697,7 @@ class TestStocksLimitV107(TempDataCase):
             "news": [],
         }
         fake_parsed = {"titles": ["a", "b", "c"], "body": "본문", "tags": ["t"], "thumbs": []}
+        bs.update_config({"gemini": {"api_key": "TEST-GEMINI-KEY"}})
         with mock.patch.object(bs, "fetch_stock_quote", side_effect=fake_quote), \
                 mock.patch.object(bs, "call_gemini", return_value="{}"), \
                 mock.patch.object(bs, "parse_generation", return_value=fake_parsed), \
@@ -4074,7 +4078,7 @@ class TestLinkMapHttp(unittest.TestCase):
     def test_health_is_current_version(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.25")
+        self.assertEqual(data["version"], "1.0.26")
 
     def test_linkmap_get_and_status(self):
         status, data = self.call("/api/linkmap")
@@ -4141,9 +4145,9 @@ class TestUiAssetsV108(unittest.TestCase):
         css = self.read("style.css")
         for token in (".card.linkmap", ".lm-pbar", ".lm-card", ".lm-badge.orphan", ".lm-box"):
             self.assertIn(token, css)
-        self.assertIn("v1.0.25", css)
+        self.assertIn("v1.0.26", css)
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.25", bat)
+        self.assertIn("v1.0.26", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("내부 링크 지도", readme)
@@ -4592,7 +4596,7 @@ class TestFactApiV1010(unittest.TestCase):
     def test_health_is_1_0_10(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.25")
+        self.assertEqual(data["version"], "1.0.26")
 
     def test_verify_facts_endpoint(self):
         quote = fact_quote()
@@ -5431,6 +5435,7 @@ class TestBlueprintHttpV1012(TempDataCase):
                               ensure_ascii=False)
 
         note = "제목 1번으로 하고, 표는 중간으로 옮겨. 호가창 스토리도 추가해."
+        bs.update_config({"gemini": {"api_key": "TEST-GEMINI-KEY"}})
         with mock.patch.object(bs, "call_gemini", side_effect=fake_gemini):
             status, data = self.post(
                 "/api/generate",
@@ -5670,13 +5675,13 @@ class TestReleaseV1014(unittest.TestCase):
     """v1.0.14) 버전 표기가 앱·화면·README·bat 에 모두 같게 박혔는지."""
 
     def test_version_is_bumped_everywhere(self):
-        self.assertEqual(bs.VERSION, "1.0.25")
+        self.assertEqual(bs.VERSION, "1.0.26")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.25", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.26", (ROOT / "web" / name).read_text(encoding="utf-8"))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.25", bat)
+        self.assertIn("v1.0.26", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.25", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.26", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
         self.assertIn("## 14. v1.0.16 변경 내용", readme)
         self.assertIn("## 15. v1.0.15 변경 내용", readme)
@@ -6189,10 +6194,10 @@ class TestUiAssetsV1014(unittest.TestCase):
         esprima.parseScript(self.read("app.js"))
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.25")
-        self.assertIn("v1.0.25", self.read("index.html"))
-        self.assertIn("v1.0.25", self.read("app.js"))
-        self.assertIn("v1.0.25", self.read("style.css"))
+        self.assertEqual(bs.VERSION, "1.0.26")
+        self.assertIn("v1.0.26", self.read("index.html"))
+        self.assertIn("v1.0.26", self.read("app.js"))
+        self.assertIn("v1.0.26", self.read("style.css"))
 
 
 # ---------------------------------------------------------------------------
@@ -6482,6 +6487,7 @@ class TestIssueNewsPromptV1015(TempDataCase):
             captured["prompt"] = prompt
             return payload
 
+        bs.update_config({"gemini": {"api_key": "TEST-GEMINI-KEY"}})
         with mock.patch.object(bs, "fetch_issue_news_facts", return_value=facts) as fetch, \
                 mock.patch.object(bs, "call_gemini", side_effect=fake_gemini), \
                 mock.patch.object(bs, "verify_article_facts", return_value=None), \
@@ -7089,7 +7095,7 @@ class TestAutoPolishV1016(TempDataCase):
         call.assert_not_called()
         self.assertFalse(out["ok"])
         self.assertFalse(out["applied"])
-        self.assertIn("Gemini API 키", out["message"])
+        self.assertIn("AI API 키", out["message"])
 
     def test_gemini_error_is_reported(self):
         cfg = gemini_cfg()
@@ -7214,11 +7220,15 @@ class TestGenerateAutoPolishV1016(TempDataCase):
         self.assertFalse(out["polish"]["applied"])
         self.assertEqual(len(captured["prompts"]), 1)
 
-    def test_without_key_draft_is_returned_as_is(self):
-        out, captured = self._generate(POLISH_DIRTY_BODY)
-        self.assertFalse(out["polish"]["applied"])
-        self.assertEqual(out["polish"]["message"], bs.AUTO_POLISH_SKIP_MESSAGE)
-        self.assertEqual(len(captured["prompts"]), 1)
+    def test_without_key_generation_reports_key(self):
+        """v1.0.26) 키가 없으면 원고 생성 자체가 안 되므로 Gemini/Groq 키를 안내한다."""
+        with mock.patch.object(bs, "fetch_issue_news_facts", return_value={"queries": [], "items": [], "warnings": []}), \
+                mock.patch.object(bs, "verify_article_facts", return_value=None), \
+                mock.patch.object(bs, "usage_summary", return_value=[]):
+            with self.assertRaises(bs.ApiError) as ctx:
+                bs.api_generate({"keyword": "코스피", "memo": "오늘 하락장 이유로 시작해줘"})
+        self.assertIn("Gemini", ctx.exception.message)
+        self.assertIn("Groq", ctx.exception.message)
 
     def test_polish_route_still_works_for_manual_polish(self):
         """버튼(POST /api/polish)은 그대로 살아 있고, 누를 때만 1회 고친다."""
@@ -7324,13 +7334,13 @@ class TestPolishUiV1016(unittest.TestCase):
         self.assertIn("renderChecklist(r.checklist", js)
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.25")
+        self.assertEqual(bs.VERSION, "1.0.26")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.25", self.read(name))
+            self.assertIn("v1.0.26", self.read(name))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.25", bat)
+        self.assertIn("v1.0.26", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.25", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.26", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
 
 
@@ -7405,7 +7415,7 @@ class TestPolishHttpV1016(unittest.TestCase):
     def test_dirty_body_without_key_reports_key(self):
         status, data = self.call("/api/polish", "POST", {"body": POLISH_DIRTY_BODY, "title": "제목"})
         self.assertEqual(status, 400)
-        self.assertIn("Gemini API 키", data.get("error", "") + data.get("message", ""))
+        self.assertIn("AI API 키", data.get("error", "") + data.get("message", ""))
 
     def test_dirty_body_is_polished(self):
         bs.update_config({"gemini": {"api_key": "TESTKEY-1016"}})
@@ -7849,11 +7859,11 @@ class TestNumberedNaverHtmlV1017(unittest.TestCase):
 
 class TestReleaseV1017(unittest.TestCase):
     def test_version_is_1_0_17(self):
-        self.assertEqual(bs.VERSION, "1.0.25")
+        self.assertEqual(bs.VERSION, "1.0.26")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.25", bat)
+        self.assertIn("v1.0.26", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.25", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.26", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
 
     def test_readme_keeps_old_changelog(self):
@@ -8690,7 +8700,7 @@ class TestUiModeWiringV1019(unittest.TestCase):
         html = self.read("index.html")
         for needle in ('id="modeTheme"', 'id="modeGeneral"', 'data-mode="theme"', 'data-mode="general"',
                        'id="modeGuide"', 'id="modeFormat"', 'id="migrateBar"', "🔥 테마·관련주 글",
-                       "📝 일반 경제·투자 글", "v1.0.25"):
+                       "📝 일반 경제·투자 글", "v1.0.26"):
             self.assertIn(needle, html)
 
     def test_app_js_wires_mode_and_pinned_editor(self):
@@ -8703,7 +8713,7 @@ class TestUiModeWiringV1019(unittest.TestCase):
 
     def test_css_has_mode_styles(self):
         css = self.read("style.css")
-        for rule in (".mode-switch", ".mode-btn.on", ".mode-guide", ".notice.migrate", "v1.0.25"):
+        for rule in (".mode-switch", ".mode-btn.on", ".mode-guide", ".notice.migrate", "v1.0.26"):
             self.assertIn(rule, css)
 
 
@@ -8719,7 +8729,7 @@ def _strip_hrefs(html):
 
 class TestReleaseV1020(unittest.TestCase):
     def test_version_is_1_0_20(self):
-        self.assertEqual(bs.VERSION, "1.0.25")
+        self.assertEqual(bs.VERSION, "1.0.26")
 
     def test_pinned_box_is_one_cell_table(self):
         html = bs.md_to_naver(bs.compose_markdown("제목", [], _theme_body(with_box=True)))["html"]
@@ -8886,7 +8896,7 @@ class TestPinnedBoxHttpV1020(unittest.TestCase):
     def test_health_reports_1_0_20(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.25")
+        self.assertEqual(data["version"], "1.0.26")
 
     def test_to_naver_html_renders_pinned_table(self):
         markdown = bs.compose_markdown("핵융합 관련주", [], _theme_body(with_box=True))
@@ -8910,12 +8920,12 @@ class TestReleaseV1021(TempDataCase):
     def test_version_everywhere(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8")
-        self.assertEqual(bs.VERSION, "1.0.25")
-        self.assertIn("# Trader315 Blog Studio v1.0.25", readme)
+        self.assertEqual(bs.VERSION, "1.0.26")
+        self.assertIn("# Trader315 Blog Studio v1.0.26", readme)
         self.assertIn("## 9. v1.0.21 변경 내용", readme)
-        self.assertIn("v1.0.25", bat)
+        self.assertIn("v1.0.26", bat)
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.25", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.26", (ROOT / "web" / name).read_text(encoding="utf-8"))
 
     def test_env_example_num_grounding_by_default(self):
         example = (ROOT / ".env.example").read_text(encoding="utf-8")
@@ -8936,6 +8946,7 @@ class TestReleaseV1021(TempDataCase):
             calls.append("extra")
             return POLISH_GOOD_REPLY
 
+        bs.update_config({"gemini": {"api_key": "TEST-GEMINI-KEY"}})
         with mock.patch.object(bs, "fetch_issue_news_facts", return_value={"queries": [], "items": [], "warnings": []}), \
                 mock.patch.object(bs, "call_gemini_stock", side_effect=fake_stock), \
                 mock.patch.object(bs, "call_gemini", side_effect=fake_call), \
@@ -8988,14 +8999,14 @@ class TestReleaseV1022(unittest.TestCase):
         return float(m.group(1))
 
     def test_version_everywhere(self):
-        self.assertEqual(bs.VERSION, "1.0.25")
+        self.assertEqual(bs.VERSION, "1.0.26")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.25", self.read(name))
+            self.assertIn("v1.0.26", self.read(name))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.25", bat)
+        self.assertIn("v1.0.26", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.25", readme)
-        self.assertIn("## 8-3. v1.0.22 변경 내용", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.26", readme)
+        self.assertIn("## 8-4. v1.0.22 변경 내용", readme)
         self.assertIn("## 9. v1.0.21 변경 내용", readme)
 
     def test_export_font_sizes_are_mobile_readable(self):
@@ -9137,9 +9148,9 @@ class TestAutoUpdateV1023(unittest.TestCase):
 
     def make_zip(self, files=None, top="trader315-blog-studio-main", name="main.zip"):
         files = files if files is not None else {
-            "blog_studio.py": "# new studio\nVERSION = \"1.0.25\"\n",
+            "blog_studio.py": "# new studio\nVERSION = \"1.0.26\"\n",
             "auto_update.py": "# new updater\n",
-            "VERSION": "1.0.25\n",
+            "VERSION": "1.0.26\n",
             "README.md": "# readme\n",
             "web/app.js": "// new ui\n",
             "web/style.css": "/* new css */\n",
@@ -9234,7 +9245,7 @@ class TestAutoUpdateV1023(unittest.TestCase):
         def bad_download(url, dest, timeout=None):
             raise urllib.error.URLError("connection reset")
 
-        result = au.run(base_dir=app, remote_version="1.0.25", out=lines.append,
+        result = au.run(base_dir=app, remote_version="1.0.26", out=lines.append,
                         timeout=1.0, download=bad_download)
         self.assertEqual(result["status"], "error")
         self.assertIn("그대로", lines[-1])
@@ -9245,16 +9256,16 @@ class TestAutoUpdateV1023(unittest.TestCase):
         app = self.make_app()
         zip_path = self.make_zip()
         lines = []
-        result = au.run(base_dir=app, remote_version="1.0.25", out=lines.append,
+        result = au.run(base_dir=app, remote_version="1.0.26", out=lines.append,
                         timeout=1.0, download=_copy_zip_to(zip_path))
 
         self.assertEqual(result["status"], "updated")
-        self.assertEqual(result["local"], "1.0.25")
+        self.assertEqual(result["local"], "1.0.26")
         self.assertIn("blog_studio.py", result["updated"])
         self.assertIn("web/app.js", result["updated"])
         # 코드는 새 버전으로
         self.assertIn("new studio", (app / "blog_studio.py").read_text(encoding="utf-8"))
-        self.assertEqual((app / "VERSION").read_text(encoding="utf-8").strip(), "1.0.25")
+        self.assertEqual((app / "VERSION").read_text(encoding="utf-8").strip(), "1.0.26")
         self.assertEqual((app / "web" / "app.js").read_text(encoding="utf-8"), "// new ui\n")
         self.assertTrue((app / "web" / "style.css").exists())
         self.assertTrue((app / "README.md").exists())
@@ -9332,7 +9343,7 @@ class TestAutoUpdateV1023(unittest.TestCase):
         app = self.make_app()
         called = []
         lines = []
-        result = au.run(base_dir=app, remote_version="1.0.25", check_only=True,
+        result = au.run(base_dir=app, remote_version="1.0.26", check_only=True,
                         out=lines.append, timeout=1.0,
                         download=lambda *a, **k: called.append(a))
         self.assertEqual(result["status"], "available")
@@ -9456,19 +9467,19 @@ class TestReleaseV1023(unittest.TestCase):
         return (ROOT / name).read_text(encoding="utf-8")
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.25")
-        self.assertEqual(self.read("VERSION").strip(), "1.0.25")
-        self.assertEqual(au.local_version(ROOT), "1.0.25")
+        self.assertEqual(bs.VERSION, "1.0.26")
+        self.assertEqual(self.read("VERSION").strip(), "1.0.26")
+        self.assertEqual(au.local_version(ROOT), "1.0.26")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.25", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.26", (ROOT / "web" / name).read_text(encoding="utf-8"))
         bat = self.read("start_blog_studio.bat")
-        self.assertIn("v1.0.25", bat)
+        self.assertIn("v1.0.26", bat)
         readme = self.read("README.md")
-        self.assertIn("# Trader315 Blog Studio v1.0.25", readme)
-        self.assertIn("## 8. v1.0.25 변경 내용", readme)
-        self.assertIn("## 8-1. v1.0.24 변경 내용", readme)
-        self.assertIn("## 8-2. v1.0.23 변경 내용", readme)
-        self.assertIn("## 8-3. v1.0.22 변경 내용", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.26", readme)
+        self.assertIn("## 8. v1.0.26 변경 내용", readme)
+        self.assertIn("## 8-2. v1.0.24 변경 내용", readme)
+        self.assertIn("## 8-3. v1.0.23 변경 내용", readme)
+        self.assertIn("## 8-4. v1.0.22 변경 내용", readme)
         self.assertIn("Trader315_블로그_스튜디오.bat", readme)
 
     def test_gitignore_blocks_secrets(self):
@@ -9481,11 +9492,11 @@ class TestReleaseV1023(unittest.TestCase):
     def test_health_reports_new_version(self):
         self.assertEqual(bs.APP_NAME, "Trader315 Blog Studio")
         body = json.dumps({"ok": True, "app": bs.APP_NAME, "version": bs.VERSION})
-        self.assertIn('"version": "1.0.25"', body)
+        self.assertIn('"version": "1.0.26"', body)
 
 
 # ---------------------------------------------------------------------------
-# v1.0.25) 실행 bat 이 Windows cmd.exe 에서 열리지 않던 문제
+# v1.0.26) 실행 bat 이 Windows cmd.exe 에서 열리지 않던 문제
 #   실제 증상: 더블클릭하면 "내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는 배치 파일이 아닙니다"
 #   원인: 두 .bat 이 UTF-8 한글 주석 + LF(\n) 줄바꿈으로 저장됨. cmd.exe 는 배치 파일을
 #         바이트 단위로 읽어 goto 레이블을 찾기 때문에 LF 만 있는 파일은 줄 경계를 잘못 잡는다.
@@ -9496,7 +9507,7 @@ BAT_FILES_V1025 = ("start_blog_studio.bat", "Trader315_블로그_스튜디오.ba
 
 
 class TestBatLineEndingsV1025(unittest.TestCase):
-    """두 실행 bat 이 CRLF + 순수 ASCII 인지 (v1.0.25)."""
+    """두 실행 bat 이 CRLF + 순수 ASCII 인지 (v1.0.26)."""
 
     def raw(self, name):
         return (ROOT / name).read_bytes()
@@ -9539,7 +9550,7 @@ class TestBatLineEndingsV1025(unittest.TestCase):
         # 업데이트 실패로 스튜디오 실행이 끊기면 안 된다
         between = text[text.index("python auto_update.py"):text.index("python blog_studio.py")]
         self.assertNotIn("exit /b", between)
-        self.assertIn("v1.0.25", text)
+        self.assertIn("v1.0.26", text)
         self.assertIn("chcp 65001", text)
 
     def test_start_bat_still_has_python_check_and_error(self):
@@ -9560,3 +9571,460 @@ class TestBatLineEndingsV1025(unittest.TestCase):
         """git 이 .bat 의 줄바꿈을 바꾸지 못하게 막아 두었는지."""
         rules = (ROOT / ".gitattributes").read_text(encoding="utf-8")
         self.assertIn("*.bat -text", rules)
+
+
+# ---------------------------------------------------------------------------
+# v1.0.26) Groq 무료 API — 두 번째 AI 엔진 · 엔진 선택 · 자동 폴백
+# ---------------------------------------------------------------------------
+
+def groq_ok(text='{"ok":true}'):
+    return {"choices": [{"message": {"role": "assistant", "content": text}, "finish_reason": "stop"}]}, {}
+
+
+def gemini_ok(text='{"ok":true}'):
+    return {"candidates": [{"content": {"parts": [{"text": text}]}, "finishReason": "STOP"}]}, {}
+
+
+def groq_error(status, message, code="invalid_request_error"):
+    body = json.dumps({"error": {"message": message, "type": "invalid_request_error", "code": code}}, ensure_ascii=False)
+    return bs.ApiError(bs.http_error_message(status, body), status, raw=body)
+
+
+class TestGroqV1026(TempDataCase):
+    """v1.0.26) Groq 무료 API 연동 · AI 엔진 선택(auto/gemini/groq) · 자동 폴백."""
+
+    def _cfg(self, provider="auto", gemini="TEST-GEMINI-KEY", groq="gsk_TEST"):
+        payload = {"ai": {"provider": provider}}
+        # update_config 은 비밀값 "" 를 "그대로 두기"로 본다 — 비우려면 None 을 보낸다
+        if gemini is not None:
+            payload["gemini"] = {"api_key": gemini or None}
+        if groq is not None:
+            payload["groq"] = {"api_key": groq or None, "model": "openai/gpt-oss-120b"}
+        bs.update_config(payload)
+        return bs.get_config()
+
+    # --- 설정·엔진 선택 ---------------------------------------------------
+    def test_default_provider_is_auto_and_model_is_free(self):
+        cfg = bs.get_config()
+        self.assertEqual(bs.ai_provider(cfg), "auto")
+        self.assertEqual(cfg["groq"]["model"], "openai/gpt-oss-120b")
+        self.assertEqual(bs.GROQ_DEFAULT_MODEL, "openai/gpt-oss-120b")
+        self.assertEqual(bs.GROQ_URL, "https://api.groq.com/openai/v1/chat/completions")
+
+    def test_provider_aliases(self):
+        self.assertEqual(bs.normalize_ai_provider(""), "auto")
+        self.assertEqual(bs.normalize_ai_provider("GROQ"), "groq")
+        self.assertEqual(bs.normalize_ai_provider("gemini"), "gemini")
+        self.assertEqual(bs.normalize_ai_provider("자동"), "auto")
+        self.assertEqual(bs.normalize_ai_provider("모르는값"), "auto")
+
+    def test_unknown_provider_on_save_falls_back_to_auto(self):
+        bs.update_config({"ai": {"provider": "gpt"}})
+        self.assertEqual(bs.get_config()["ai"]["provider"], "auto")
+        bs.update_config({"ai": {"provider": "GROQ"}})
+        self.assertEqual(bs.get_config()["ai"]["provider"], "groq")
+
+    def test_ai_chain_by_provider_and_keys(self):
+        both = self._cfg(provider="auto")
+        self.assertEqual(bs.ai_chain(both), ["gemini", "groq"])
+        self.assertTrue(bs.has_ai(both))
+        self.assertTrue(bs.has_groq(both))
+        self.assertEqual(bs.ai_chain(self._cfg(provider="groq")), ["groq"])
+        self.assertEqual(bs.ai_chain(self._cfg(provider="gemini")), ["gemini"])
+        # Groq 키만 넣고 Gemini 키가 비면 auto·gemini 로 두어도 Groq 으로 동작한다
+        self.assertEqual(bs.ai_chain(self._cfg(provider="auto", gemini="")), ["groq"])
+        self.assertEqual(bs.ai_chain(self._cfg(provider="gemini", gemini="")), ["groq"])
+        # Groq 엔진을 골랐는데 Groq 키가 없으면 Gemini 로 몰래 가지 않는다
+        self.assertEqual(bs.ai_chain(self._cfg(provider="groq", groq="")), [])
+        self.assertEqual(bs.ai_chain(bs.DEFAULT_CONFIG), [])
+        self.assertFalse(bs.has_ai(bs.DEFAULT_CONFIG))
+
+    def test_retired_free_models_are_mapped_to_current_ones(self):
+        self.assertEqual(bs.normalize_groq_model("llama-3.3-70b-versatile"), "openai/gpt-oss-120b")
+        self.assertEqual(bs.normalize_groq_model("llama-3.1-8b-instant"), "openai/gpt-oss-20b")
+        self.assertEqual(bs.normalize_groq_model("qwen/qwen3-32b"), "openai/gpt-oss-120b")
+        self.assertEqual(bs.normalize_groq_model("qwen/qwen3.6-27b"), "qwen/qwen3.8-27b")
+        self.assertEqual(bs.normalize_groq_model("openai/gpt-oss-20b"), "openai/gpt-oss-20b")
+        self.assertEqual(bs.normalize_groq_model(""), bs.GROQ_DEFAULT_MODEL)
+
+    def test_output_limit_keeps_free_tpm_and_model_cap(self):
+        self.assertEqual(bs.groq_output_limit("openai/gpt-oss-120b", 32768), bs.GROQ_MAX_OUTPUT_TOKENS)
+        self.assertEqual(bs.groq_output_limit("openai/gpt-oss-120b", 1000), 1000)
+        self.assertEqual(bs.groq_output_limit("qwen/qwen3.8-27b"), bs.GROQ_MAX_OUTPUT_TOKENS)
+        self.assertLessEqual(bs.GROQ_MAX_OUTPUT_TOKENS, 32768)
+
+    # --- Groq 호출 --------------------------------------------------------
+    def test_call_groq_request_shape_and_reply(self):
+        cfg = self._cfg(provider="groq")
+        seen = {}
+
+        def fake(url, **kwargs):
+            seen["url"] = url
+            seen["kwargs"] = kwargs
+            return groq_ok('{"titles":["제목"]}')
+
+        meta = {}
+        with mock.patch.object(bs, "http_json", side_effect=fake):
+            text = bs.call_groq(cfg, "원고 써줘", meta=meta)
+        self.assertEqual(text, '{"titles":["제목"]}')
+        self.assertEqual(seen["url"], bs.GROQ_URL)
+        self.assertEqual(seen["kwargs"]["method"], "POST")
+        self.assertEqual(seen["kwargs"]["headers"]["Authorization"], "Bearer gsk_TEST")
+        body = seen["kwargs"]["data"]
+        self.assertEqual(body["model"], "openai/gpt-oss-120b")
+        self.assertEqual(body["messages"][0]["content"], "원고 써줘")
+        self.assertEqual(body["max_tokens"], bs.GROQ_MAX_OUTPUT_TOKENS)
+        self.assertEqual(body["response_format"], {"type": "json_object"})
+        self.assertFalse(body["stream"])
+        self.assertEqual(meta["provider"], "groq")
+        self.assertEqual(meta["model_used"], "openai/gpt-oss-120b")
+        self.assertFalse(meta["model_switched"])
+
+    def test_call_groq_without_key_is_clear(self):
+        cfg = bs.deep_merge(bs.DEFAULT_CONFIG, {"groq": {"api_key": ""}})
+        with mock.patch.object(bs, "http_json") as call:
+            with self.assertRaises(bs.ApiError) as ctx:
+                bs.call_groq(cfg, "원고 써줘")
+        call.assert_not_called()
+        self.assertIn("Groq API 키", ctx.exception.message)
+        self.assertIn("console.groq.com/keys", ctx.exception.message)
+
+    def test_413_lowers_max_tokens_and_retries(self):
+        cfg = self._cfg(provider="groq")
+        payloads = []
+
+        def fake(url, **kwargs):
+            payloads.append(json.loads(json.dumps(kwargs["data"])))
+            if len(payloads) == 1:
+                raise groq_error(413, "Request too large for model `openai/gpt-oss-120b` on tokens per minute (TPM): Limit 8000, Requested 12000")
+            return groq_ok()
+
+        with mock.patch.object(bs, "http_json", side_effect=fake):
+            self.assertEqual(bs.call_groq(cfg, "긴 원고"), '{"ok":true}')
+        self.assertEqual(payloads[0]["max_tokens"], bs.GROQ_MAX_OUTPUT_TOKENS)
+        self.assertEqual(payloads[1]["max_tokens"], bs.GROQ_MAX_OUTPUT_TOKENS // 2)
+
+    def test_json_mode_rejection_is_retried_without_response_format(self):
+        cfg = self._cfg(provider="groq")
+        payloads = []
+
+        def fake(url, **kwargs):
+            payloads.append(json.loads(json.dumps(kwargs["data"])))
+            if len(payloads) == 1:
+                raise groq_error(400, "response_format is not supported for this model")
+            return groq_ok()
+
+        with mock.patch.object(bs, "http_json", side_effect=fake):
+            bs.call_groq(cfg, "원고 써줘")
+        self.assertIn("response_format", payloads[0])
+        self.assertNotIn("response_format", payloads[1])
+
+    def test_json_validate_failed_falls_back_to_plain_text(self):
+        """Groq JSON 모드 생성 실패(json_validate_failed)면 일반 텍스트로 받아 복구에 맡긴다."""
+        cfg = self._cfg(provider="groq")
+        payloads = []
+
+        def fake(url, **kwargs):
+            payloads.append(json.loads(json.dumps(kwargs["data"])))
+            if len(payloads) == 1:
+                raise groq_error(400, "Failed to validate JSON. Please adjust your prompt.", code="json_validate_failed")
+            return groq_ok('```json\n{"ok":true}\n```')
+
+        with mock.patch.object(bs, "http_json", side_effect=fake):
+            text = bs.call_groq(cfg, "원고 써줘")
+        self.assertNotIn("response_format", payloads[1])
+        self.assertIn('"ok":true', text)
+
+    def test_invalid_key_reports_401_hint(self):
+        cfg = self._cfg(provider="groq")
+
+        def fake(url, **kwargs):
+            raise groq_error(401, "Invalid API Key", code="invalid_api_key")
+
+        with mock.patch.object(bs, "http_json", side_effect=fake):
+            with self.assertRaises(bs.ApiError) as ctx:
+                bs.call_groq(cfg, "원고 써줘")
+        self.assertEqual(ctx.exception.status, 401)
+        self.assertIn("console.groq.com/keys", ctx.exception.message)
+
+    def test_429_switches_to_next_free_model_once(self):
+        cfg = self._cfg(provider="groq")
+        models = []
+
+        def fake(url, **kwargs):
+            models.append(kwargs["data"]["model"])
+            if kwargs["data"]["model"] == "openai/gpt-oss-120b":
+                raise groq_error(429, "Rate limit reached for model on requests per minute (RPM): Limit 30")
+            return groq_ok()
+
+        meta = {}
+        with mock.patch.object(bs, "http_json", side_effect=fake), mock.patch.object(bs.time, "sleep") as sleep:
+            text = bs.call_groq(cfg, "원고 써줘", meta=meta)
+        self.assertEqual(text, '{"ok":true}')
+        sleep.assert_not_called()
+        self.assertEqual(models, ["openai/gpt-oss-120b", "openai/gpt-oss-20b"])
+        self.assertEqual(meta["model_used"], "openai/gpt-oss-20b")
+        self.assertTrue(meta["model_switched"])
+
+    def test_decommissioned_model_moves_to_next(self):
+        cfg = self._cfg(provider="groq")
+        models = []
+
+        def fake(url, **kwargs):
+            models.append(kwargs["data"]["model"])
+            if kwargs["data"]["model"] == "openai/gpt-oss-120b":
+                raise groq_error(400, "The model `openai/gpt-oss-120b` has been decommissioned.", code="model_decommissioned")
+            return groq_ok()
+
+        with mock.patch.object(bs, "http_json", side_effect=fake):
+            bs.call_groq(cfg, "원고 써줘")
+        self.assertEqual(models, ["openai/gpt-oss-120b", "openai/gpt-oss-20b"])
+
+    def test_all_429_reports_korean_limits_and_models(self):
+        cfg = self._cfg(provider="groq")
+
+        def fake(url, **kwargs):
+            raise groq_error(429, "Rate limit reached for model on tokens per day (TPD): Limit 200000")
+
+        with mock.patch.object(bs, "http_json", side_effect=fake), mock.patch.object(bs.time, "sleep") as sleep:
+            with self.assertRaises(bs.ApiError) as ctx:
+                bs.call_groq(cfg, "원고 써줘")
+        sleep.assert_not_called()
+        message = ctx.exception.message
+        self.assertIn("Groq 무료 한도", message)
+        self.assertIn("시도한 모델", message)
+        self.assertIn("openai/gpt-oss-120b", message)
+        self.assertIn("openai/gpt-oss-20b", message)
+        self.assertIn("qwen/qwen3.8-27b", message)
+        self.assertIn("Rate limit reached", message)
+        self.assertEqual(ctx.exception.status, 429)
+
+    def test_empty_reply_is_clear(self):
+        self.assertEqual(bs.groq_text({"choices": [{"message": {"content": " 본문 "}}]}), "본문")
+        with self.assertRaises(bs.ApiError):
+            bs.groq_text({"choices": []})
+        with self.assertRaises(bs.ApiError):
+            bs.groq_text({"choices": [{"message": {"content": ""}, "finish_reason": "length"}]})
+
+    def test_configured_fallback_order_is_used(self):
+        cfg = bs.deep_merge(
+            bs.DEFAULT_CONFIG,
+            {"groq": {"api_key": "k", "model": "openai/gpt-oss-120b", "fallback_models": "m2, m1, openai/gpt-oss-20b"}},
+        )
+        self.assertEqual(bs.groq_fallback_chain(cfg, "openai/gpt-oss-120b"), ["m2", "m1", "openai/gpt-oss-20b"])
+        self.assertEqual(
+            bs.groq_fallback_chain(bs.DEFAULT_CONFIG, bs.GROQ_DEFAULT_MODEL), list(bs.GROQ_FALLBACK_MODELS)
+        )
+
+    # --- 통합 라우터 ------------------------------------------------------
+    def test_auto_mode_falls_back_to_groq_on_gemini_429(self):
+        cfg = self._cfg(provider="auto")
+        groq_calls = []
+        gemini_calls = []
+
+        def fake(url, **kwargs):
+            if url == bs.GROQ_URL:
+                groq_calls.append(kwargs["data"]["model"])
+                return groq_ok('{"from":"groq"}')
+            gemini_calls.append(url)
+            raise bs.ApiError("quota", 429)
+
+        meta = {}
+        with mock.patch.object(bs, "http_json", side_effect=fake), mock.patch.object(bs.time, "sleep"):
+            text = bs.call_ai(cfg, "원고 써줘", meta=meta)
+        self.assertEqual(text, '{"from":"groq"}')
+        self.assertEqual(len(groq_calls), 1)
+        self.assertEqual(meta["provider"], "groq")
+        self.assertEqual(meta["provider_requested"], "gemini")
+        self.assertTrue(meta["provider_switched"])
+        self.assertIn("할당량", meta["switched_reason"])
+        # Gemini 는 429 뒤 예비 모델까지 시도하고 Groq 으로 넘어간다
+        self.assertGreaterEqual(len(gemini_calls), 2)
+        self.assertEqual(meta["provider_label"], "Groq")
+
+    def test_auto_mode_uses_gemini_first_when_available(self):
+        cfg = self._cfg(provider="auto")
+
+        def fake(url, **kwargs):
+            if url == bs.GROQ_URL:
+                raise AssertionError("Gemini 가 되면 Groq 을 부르지 않는다")
+            return gemini_ok('{"from":"gemini"}')
+
+        meta = {}
+        with mock.patch.object(bs, "http_json", side_effect=fake):
+            text = bs.call_ai(cfg, "원고 써줘", meta=meta)
+        self.assertEqual(text, '{"from":"gemini"}')
+        self.assertEqual(meta["provider"], "gemini")
+        self.assertFalse(meta["provider_switched"])
+
+    def test_gemini_engine_does_not_silently_use_groq(self):
+        cfg = self._cfg(provider="gemini")
+        groq_calls = []
+
+        def fake(url, **kwargs):
+            if url == bs.GROQ_URL:
+                groq_calls.append(url)
+                return groq_ok()
+            raise bs.ApiError("quota", 429)
+
+        with mock.patch.object(bs, "http_json", side_effect=fake), mock.patch.object(bs.time, "sleep"):
+            with self.assertRaises(bs.ApiError):
+                bs.call_ai(cfg, "원고 써줘")
+        self.assertEqual(groq_calls, [])
+
+    def test_groq_engine_uses_only_groq(self):
+        cfg = self._cfg(provider="groq")
+        urls = []
+
+        def fake(url, **kwargs):
+            urls.append(url)
+            return groq_ok()
+
+        with mock.patch.object(bs, "http_json", side_effect=fake):
+            bs.call_ai(cfg, "원고 써줘")
+        self.assertEqual(urls, [bs.GROQ_URL])
+
+    def test_both_engines_failing_reports_both(self):
+        cfg = self._cfg(provider="auto")
+
+        def fake(url, **kwargs):
+            if url == bs.GROQ_URL:
+                raise groq_error(429, "Rate limit reached for model")
+            raise bs.ApiError("Gemini quota", 429)
+
+        with mock.patch.object(bs, "http_json", side_effect=fake), mock.patch.object(bs.time, "sleep"):
+            with self.assertRaises(bs.ApiError) as ctx:
+                bs.call_ai(cfg, "원고 써줘")
+        self.assertIn("Gemini 와 Groq 모두", ctx.exception.message)
+        self.assertIn("Groq 무료 한도", ctx.exception.message)
+
+    def test_grounding_meta_default_when_groq(self):
+        cfg = self._cfg(provider="groq")
+        meta = {}
+        with mock.patch.object(bs, "http_json", side_effect=lambda url, **kw: groq_ok()):
+            bs.call_ai(cfg, "원고 써줘", grounding=True, meta=meta)
+        self.assertFalse(meta["grounding"]["used"])
+        self.assertEqual(meta["grounding"]["sources"], [])
+
+    def test_gemini_transient_failure_is_not_fatal_in_auto_mode(self):
+        cfg = self._cfg(provider="auto")
+
+        def fake(url, **kwargs):
+            if url == bs.GROQ_URL:
+                return groq_ok('{"from":"groq"}')
+            raise bs.ApiError("Gemini server busy", 503)
+
+        with mock.patch.object(bs, "http_json", side_effect=fake), mock.patch.object(bs.time, "sleep"):
+            self.assertEqual(bs.call_ai(cfg, "원고 써줘"), '{"from":"groq"}')
+
+    def test_gemini_bad_request_is_raised_not_masked(self):
+        cfg = self._cfg(provider="auto")
+
+        def fake(url, **kwargs):
+            if url == bs.GROQ_URL:
+                raise AssertionError("프롬프트 오류는 Groq 으로 넘기지 않는다")
+            raise bs.ApiError("API key not valid", 400)
+
+        with mock.patch.object(bs, "http_json", side_effect=fake):
+            with self.assertRaises(bs.ApiError) as ctx:
+                bs.call_ai(cfg, "원고 써줘")
+        self.assertIn("API key not valid", ctx.exception.message)
+
+    # --- 설정 저장·.env·상태 ---------------------------------------------
+    def test_config_save_writes_env_and_masks_key(self):
+        bs.update_config({"ai": {"provider": "groq"}, "groq": {"api_key": "gsk_SECRET1234", "model": "openai/gpt-oss-20b"}})
+        cfg = bs.get_config()
+        self.assertEqual(cfg["ai"]["provider"], "groq")
+        self.assertEqual(cfg["groq"]["api_key"], "gsk_SECRET1234")
+        env_text = bs.ENV_PATH.read_text(encoding="utf-8")
+        self.assertIn("AI_PROVIDER=groq", env_text)
+        self.assertIn("GROQ_API_KEY=gsk_SECRET1234", env_text)
+        self.assertIn("GROQ_MODEL=openai/gpt-oss-20b", env_text)
+        public = bs.public_config(cfg)
+        self.assertNotIn("gsk_SECRET1234", json.dumps(public, ensure_ascii=False))
+        self.assertTrue(public["groq"]["api_key_set"])
+
+    def test_env_values_change_provider_and_key(self):
+        cfg = bs.apply_env_values(bs.deep_merge(bs.DEFAULT_CONFIG, {}), {
+            "AI_PROVIDER": "groq", "GROQ_API_KEY": "gsk_FROM_ENV", "GROQ_MODEL": "openai/gpt-oss-20b",
+        })
+        self.assertEqual(bs.ai_provider(cfg), "groq")
+        self.assertEqual(cfg["groq"]["api_key"], "gsk_FROM_ENV")
+        self.assertEqual(cfg["groq"]["model"], "openai/gpt-oss-20b")
+        self.assertTrue(bs.has_groq(cfg))
+
+    def test_backup_targets_include_groq_keys(self):
+        env_keys = {env_key for _s, _k, env_key in bs.ENV_MAP}
+        self.assertTrue({"AI_PROVIDER", "GROQ_API_KEY", "GROQ_MODEL"} <= env_keys)
+        self.assertIn(("groq", "api_key"), bs.SECRET_FIELDS)
+
+    def test_status_payload_reports_groq_and_ai(self):
+        bs.update_config({"ai": {"provider": "auto"}, "groq": {"api_key": "gsk_TEST"}})
+        status = bs.status_payload()
+        self.assertTrue(status["ready"]["groq"])
+        self.assertTrue(status["ready"]["ai"])
+        self.assertFalse(status["ready"]["gemini"])
+        self.assertEqual(status["ai_provider"], "auto")
+        self.assertEqual(status["ai_engines"], ["groq"])
+        self.assertIn("Groq", status["ai_provider_label"])
+
+    def test_usage_summary_shows_groq_row(self):
+        rows = {row["key"]: row for row in bs.usage_summary(bs.get_config())}
+        self.assertIn("groq", rows)
+        self.assertIn("Groq", rows["groq"]["label"])
+
+    # --- 실제 기능 배선 --------------------------------------------------
+    def test_generate_with_groq_only_key(self):
+        """Groq 키만 넣고 Gemini 키가 비어 있어도 /api/generate 가 원고를 만든다."""
+        bs.update_config({"ai": {"provider": "auto"}, "gemini": {"api_key": ""}, "groq": {"api_key": "gsk_TEST"}})
+        payload = json.dumps({"titles": ["제목1"], "body": "본문 첫 문단.", "tags": ["로봇"]}, ensure_ascii=False)
+
+        def fake(url, **kwargs):
+            self.assertEqual(url, bs.GROQ_URL)
+            return groq_ok(payload)
+
+        with mock.patch.object(bs, "http_json", side_effect=fake), \
+                mock.patch.object(bs, "fetch_issue_news_facts", return_value={"queries": [], "items": [], "warnings": []}), \
+                mock.patch.object(bs, "verify_article_facts", return_value=None), \
+                mock.patch.object(bs, "usage_summary", return_value=[]):
+            out = bs.api_generate({"keyword": "로봇테마주", "memo": "대장주"})
+        self.assertEqual(out["body"], "본문 첫 문단.")
+        self.assertEqual(out["titles"], ["제목1"])
+
+    def test_style_dna_and_blueprint_use_router(self):
+        source = (ROOT / "blog_studio.py").read_text(encoding="utf-8")
+        for snippet in (
+            "raw = call_ai(cfg, build_blueprint_prompt(ctx, cfg), timeout=120)",
+            "raw = call_ai(cfg, build_style_dna_prompt(texts), timeout=timeout)",
+            "raw = call_ai(cfg, prompt, timeout=120, temperature=POLISH_TEMPERATURE)",
+            "return parse_name_list(call_ai(cfg, prompt, timeout=60))[:limit]",
+            "text = call_ai(cfg, prompt, timeout=120)",
+        ):
+            self.assertIn(snippet, source)
+        # 라우터·Gemini 구현·원고 진입점 밖에서 Gemini 를 직접 부르지 않는다
+        self.assertNotIn("call_gemini(cfg, prompt, timeout=150)", source)
+        self.assertIn("def call_ai(cfg, prompt", source)
+
+    def test_ui_has_engine_select_and_groq_fields(self):
+        app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("AI 엔진 선택", app)
+        self.assertIn("Groq (무료 · 카드 불필요)", app)
+        self.assertIn("console.groq.com/keys", app)
+        self.assertIn("openai/gpt-oss-120b", app)
+        self.assertIn("key: 'groq'", app)
+        self.assertIn("s.ready.ai", app)
+
+    def test_release_version_and_docs(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(bs.VERSION, "1.0.26")
+        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.26")
+        for name in ("index.html", "app.js", "style.css"):
+            self.assertIn("v1.0.26", (ROOT / "web" / name).read_text(encoding="utf-8"))
+        self.assertIn("v1.0.26", (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8"))
+        self.assertIn("# Trader315 Blog Studio v1.0.26", readme)
+        self.assertIn("## 8. v1.0.26 변경 내용", readme)
+        self.assertIn("Groq", readme)
+        example = (ROOT / ".env.example").read_text(encoding="utf-8")
+        self.assertIn("AI_PROVIDER=", example)
+        self.assertIn("GROQ_API_KEY=", example)
+        self.assertIn("GROQ_MODEL=", example)

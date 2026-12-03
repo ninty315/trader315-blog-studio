@@ -1,4 +1,4 @@
-/* Trader315 Blog Studio v1.0.25 — UI */
+/* Trader315 Blog Studio v1.0.26 — UI */
 (function () {
   'use strict';
 
@@ -258,13 +258,15 @@
     renderMigration(s);
     renderMarket(s.market);
     if ($('lmUseAi')) {
-      var hasAi = !!(s.ready && s.ready.gemini);
+      // v1.0.26) Gemini 또는 Groq(무료) 키가 하나라도 있으면 AI 다듬기가 켜진다
+      var hasAi = !!(s.ready && s.ready.ai);
+      var aiLabel = (s && s.ai_provider_label) || 'AI';
       $('lmUseAi').disabled = !hasAi;
       $('lmUseAi').checked = hasAi;
       if ($('lmUseAi').parentNode) {
         $('lmUseAi').parentNode.title = hasAi
-          ? 'Gemini가 문맥·삽입 위치·멘트를 다듬습니다.'
-          : 'Gemini 키가 없어 문단 키워드 매칭으로 동작합니다. [API 설정]에서 키를 넣으면 켜집니다.';
+          ? aiLabel + ' 로 문맥·삽입 위치·멘트를 다듬습니다.'
+          : 'AI 키가 없어 문단 키워드 매칭으로 동작합니다. [API 설정]에서 Gemini 또는 Groq(무료) 키를 넣으면 켜집니다.';
       }
     }
     buildSettings();
@@ -1538,7 +1540,15 @@
     parts.push('뉴스 <b>' + (state.news || []).length + '</b>건');
     $('genSummary').innerHTML = parts.join(' · ');
     var ready = (state.status && state.status.ready) || {};
-    $('genHint').textContent = ready.gemini ? 'Gemini 연결됨' : 'Gemini 키 필요';
+    var engines = (state.status && state.status.ai_engines) || [];
+    var provider = (state.status && state.status.ai_provider) || 'auto';
+    if (!ready.ai) {
+      $('genHint').textContent = 'AI 키 필요 (Gemini 또는 Groq 무료)';
+    } else {
+      var names = engines.map(function (n) { return n === 'groq' ? 'Groq' : 'Gemini'; });
+      $('genHint').textContent = (provider === 'auto' && names.length > 1 ? '자동 · ' : '') +
+        (names.join(' → ') || 'AI') + ' 연결됨';
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -1648,7 +1658,7 @@
     }
     var btn = $('btnGenerate');
     setBusy(btn, true, '원고 쓰는 중… 20~40초');
-    $('genStatus').textContent = 'Gemini 가 스타일을 따라 쓰고 있습니다. 창을 닫지 마세요.';
+    $('genStatus').textContent = 'AI 가 스타일을 따라 쓰고 있습니다. 창을 닫지 마세요.';
     try {
       var r = await api('/api/generate', {
         method: 'POST',
@@ -2607,6 +2617,25 @@
 
   var SCHEMA = [
     {
+      key: 'ai', title: 'AI 엔진 선택', ready: null,
+      fields: [
+        { k: 'provider', label: '엔진', type: 'select', options: [
+          { value: 'auto', label: '자동 (Gemini → 429 시 Groq 전환)' },
+          { value: 'groq', label: 'Groq (무료 · 카드 불필요)' },
+          { value: 'gemini', label: 'Gemini' }
+        ] }
+      ],
+      tip: 'Gemini 무료 한도(하루 250회)가 막히면 <b>Groq</b> 으로 자동 전환합니다. Groq 키만 있고 Gemini 키가 비어 있으면 자동·Gemini 를 골라도 Groq 으로 동작합니다.'
+    },
+    {
+      key: 'groq', title: 'Groq (무료 AI · 카드 불필요)', ready: 'groq',
+      fields: [
+        { k: 'api_key', label: 'Groq API Key', secret: true, ph: 'gsk_...' },
+        { k: 'model', label: '모델', ph: 'openai/gpt-oss-120b' }
+      ],
+      tip: '<a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> — 구글 로그인만 하면 <b>카드 없이 무료 키</b>가 나옵니다. 무료 한도는 분당 30회 · 하루 1,000회 · 분당 8,000토큰 · 하루 200,000토큰입니다. 기본 모델 <code>openai/gpt-oss-120b</code> (또는 <code>openai/gpt-oss-20b</code> · <code>qwen/qwen3.8-27b</code>). 2026-08-16 종료된 <code>llama-3.3-70b-versatile</code> 같은 예전 이름을 넣어 두면 새 모델로 바꿔 부릅니다.<br>긴 원고(10종목 이상)는 분당 토큰 한도에 걸릴 수 있습니다 — 그때는 Gemini 가 낫습니다.'
+    },
+    {
       key: 'gemini', title: 'Gemini (AI 원고 생성)', ready: 'gemini',
       fields: [
         { k: 'api_key', label: 'API Key', secret: true, ph: 'AIza...' },
@@ -2877,7 +2906,7 @@
   function renderNotice(ready) {
     var missing = [];
     var have = [];
-    if (ready.gemini) have.push('AI 원고'); else missing.push('Gemini(원고 생성)');
+    if (ready.ai) have.push('AI 원고'); else missing.push('Gemini 또는 Groq(원고 생성)');
     if (ready.searchad) have.push('검색량'); else missing.push('검색광고(검색량)');
     if (ready.naver_open) have.push('상위 글·최신 뉴스'); else missing.push('네이버 검색 API(상위 글·뉴스)');
     if (ready.unsplash || ready.pexels) have.push('무료 사진'); else missing.push('Unsplash/Pexels(사진)');
