@@ -349,6 +349,8 @@ python -m unittest discover -s tests -v
   - `mirror_to_global()` · `sync_env_file()` · `migrate_grounding_setting()` 는 기존 `~/.trader315` 의 키·말투를 빈 값으로 **지우지 않습니다**. (`_copy_config_safely()` · `_copy_env_safely()`)
   - 이 폴더에 진짜 키가 있으면 예전처럼 그대로 백업됩니다.
 - 이미 키가 지워진 PC 는 **[API 설정]** 에서 키를 다시 넣고 저장해 주세요. 저장하면 `~/.trader315` 에 다시 백업됩니다.
+  - 예전 `Trader315_BlogStudio_v1.0.26` 폴더가 남아 있다면 그 안의 **`.env`** 와 **`data/config.json`** 을 새 폴더로 복사하는 것이 가장 빠릅니다. (zip 에는 `data/`·`.env` 가 들어 있지 않아 같은 폴더에 덮어쓰면 그대로 남습니다)
+- 참고: 안전을 위해 **키를 모두 지우고 저장한 경우**에는 `~/.trader315` 백업에 예전 키가 남아, 다음에 켤 때 되살아날 수 있습니다. 키를 바꿀 때는 지우지 말고 **새 키로 덮어써 저장**하시면 그대로 반영됩니다.
 
 - **버전**: `v1.0.27` (`blog_studio.py` `VERSION`, `VERSION` 파일, 화면 상단, README, 실행 bat 2개, `app.js`·`style.css` 머리글). `data/`·`.env`·`~/.trader315` 는 그대로 씁니다.
 - **회귀 테스트**: `TestGlobalDataWipeGuardV1027` — 자동 동기화된 `links` 만 있는 폴더를 '설정 있음'으로 보지 않는지, 빈 폴더에서 켜도 `~/.trader315` 의 `.env`·`config.json` 키가 살아 있는지, 반대로 `~/.trader315` 에 키가 있으면 이 폴더로 복원되는지, `mirror_to_global()`·`sync_env_file()`·`migrate_grounding_setting()` 이 빈 값으로 백업을 지우지 않는지, 진짜 키가 있을 때는 예전처럼 백업되는지를 검사합니다.
