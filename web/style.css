@@ -1,4 +1,4 @@
-/* Trader315 Blog Studio v1.0.27 */
+/* Trader315 Blog Studio v1.0.28 */
 :root{
   --bg:#f4f6f8;
   --card:#ffffff;
@@ -295,6 +295,26 @@ textarea.memo:focus{border-color:var(--green);box-shadow:0 0 0 3px #03c75a22;bac
 .title-opt:hover{background:#f3f9f5;border-color:#a7f3d0}
 .title-opt.on{background:#eafaf1;border-color:var(--green);box-shadow:inset 3px 0 0 var(--green)}
 .title-opt .t-no{display:inline-block;width:16px;color:var(--green);font-weight:900}
+.title-opt .t-len{float:right;margin-left:8px;font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap}
+
+/* v1.0.28) 발행 전 로컬 점검 — AI 호출 0회 */
+.prepublish{border:1px solid var(--line2);border-radius:12px;background:#fbfcfd;padding:9px 12px;margin:12px 0 4px}
+.prepublish.pass{border-color:#bbf7d0;background:#f4fdf8}
+.prepublish.warn{border-color:#fed7aa;background:#fff8f1}
+.prepublish .pp-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.prepublish .pp-label{font-size:11.5px;font-weight:900;color:var(--ink2)}
+.prepublish .pp-score{font-size:12px;font-weight:900;color:var(--muted)}
+.prepublish.pass .pp-score{color:#047857}
+.prepublish.warn .pp-score{color:#c2410c}
+.prepublish .pp-items{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.pp-chip{display:inline-flex;align-items:baseline;gap:5px;border-radius:999px;padding:3px 9px;font-size:10.5px;font-weight:800;
+  border:1px solid var(--line2);background:#fff;color:var(--ink2);max-width:100%;overflow-wrap:anywhere}
+.pp-chip em{font-style:normal;font-weight:600;color:var(--muted);font-size:10px;line-height:1.4}
+.pp-chip.ok{border-color:#bbf7d0;color:#047857}
+.pp-chip.ok em{color:#3f8f6f}
+.pp-chip.no{border-color:#fed7aa;color:#c2410c}
+.pp-chip.no em{color:#9a5b33}
+.prepublish .pp-hint{margin:6px 0 0;font-size:10.5px;color:var(--muted);line-height:1.5}
 textarea.body{min-height:430px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Malgun Gothic',monospace;font-size:12.5px;line-height:1.8;background:#fbfcfd}
 .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .actions .big{flex:1 1 260px;width:auto}

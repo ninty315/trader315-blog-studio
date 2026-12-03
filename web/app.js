@@ -1,4 +1,4 @@
-/* Trader315 Blog Studio v1.0.27 — UI */
+/* Trader315 Blog Studio v1.0.28 — UI */
 (function () {
   'use strict';
 
@@ -1699,6 +1699,7 @@
       renderThumbs(r.thumbs || []);
       renderFacts(r.facts || null);
       renderChecklist(r.checklist || null);
+      renderPrepublish(r.prepublish || null);
       renderUsage(r.usage || state.usage);
       var factLine = r.facts
         ? (r.facts.summary || '') + ((r.facts.corrections || []).length ? ' — 숫자는 실측값으로 이미 고쳤습니다.' : '')
@@ -1743,13 +1744,16 @@
   }
 
   function renderResult(r) {
-    var titles = r.titles || [];    var box = $('titleOptions');
+    var titles = r.titles || [];
+    var box = $('titleOptions');
     if (!titles.length) {
       box.innerHTML = '<p class="muted">제목 안이 없습니다. 본문 첫 줄에서 직접 골라 주세요.</p>';
     } else {
+      // v1.0.28) 제목 카드에 글자 수를 붙인다 — 25자 안팎(최대 30자) 기준을 바로 보게
       box.innerHTML = titles.map(function (t, i) {
         return '<button type="button" class="title-opt' + (i === 0 ? ' on' : '') + '" data-title="' + esc(t) + '">' +
-          '<span class="t-no">' + (i + 1) + '</span>' + esc(t) + '</button>';
+          '<span class="t-no">' + (i + 1) + '</span>' + esc(t) +
+          '<span class="t-len">' + String(t).replace(/\s+/g, ' ').trim().length + '자</span></button>';
       }).join('');
       $('titleInput').value = titles[0];
       state.titleIndex = 0;
@@ -2412,6 +2416,50 @@
     } catch (e) { /* 점검은 조용히 */ }
   }, 700);
 
+  /* v1.0.28) 발행 전 로컬 점검 — AI·네트워크 호출 0회 (서버가 파이썬으로만 본다) */
+  var refreshPrepublish = debounce(async function () {
+    var body = $('bodyInput').value || '';
+    var title = $('titleInput').value || '';
+    if (!body.trim() && !title.trim()) {
+      renderPrepublish(null);
+      return;
+    }
+    try {
+      var r = await api('/api/prepublish', {
+        method: 'POST',
+        body: {
+          title: title,
+          body: body,
+          keyword: state.keyword || ''
+        }
+      });
+      renderPrepublish(r);
+    } catch (e) { /* 점검은 조용히 */ }
+  }, 350);
+
+  function renderPrepublish(r) {
+    var bar = $('prepublishBar');
+    if (!bar) return;
+    if (!r || r.empty) {
+      bar.hidden = true;
+      return;
+    }
+    bar.hidden = false;
+    bar.className = 'prepublish' + (r.ok ? ' pass' : ' warn');
+    var score = $('prepublishScore');
+    if (score) {
+      score.textContent = r.ok
+        ? '✓ 통과 · 고칠 것 없음'
+        : '! 고칠 것 ' + (r.warnings || []).length + '개';
+    }
+    var items = r.items || [];
+    $('prepublishItems').innerHTML = items.map(function (item) {
+      return '<span class="pp-chip ' + (item.ok ? 'ok' : 'no') + '">' +
+        (item.ok ? '✓ ' : '! ') + esc(item.label) +
+        ' <em>' + esc(item.detail) + '</em></span>';
+    }).join('');
+  }
+
   function renderTagChips() {
     var tags = $('tagsInput').value.split(/[,，、]/).map(function (t) { return t.trim(); }).filter(Boolean);
     $('tagCount').textContent = tags.length;
@@ -2424,6 +2472,7 @@
     var ph = (body.match(/\[\s*(사진|차트|이미지|그래프|image|chart|photo|img)/gi) || []).length;
     $('charCount').textContent = num(chars) + '자';
     $('bodyMeta').textContent = num(chars) + '자 · 사진/차트 자리 ' + ph + '곳';
+    refreshPrepublish();
   }
 
   /* ------------------------------------------------------------------ */
@@ -4017,6 +4066,7 @@
     $('titleInput').addEventListener('input', function () {
       saveDraft();
       refreshChecklist();
+      refreshPrepublish();
     });
     $('memoInput').addEventListener('input', saveDraft);
 
@@ -4137,6 +4187,7 @@
       btn.classList.add('on');
       $('titleInput').value = btn.getAttribute('data-title');
       saveDraft();
+      refreshPrepublish();
     });
 
     $('photoGrid').addEventListener('click', function (e) {

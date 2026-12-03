@@ -12,7 +12,7 @@
   <div class="brand">
     <span class="logo">T315</span>
     <div class="brand-text">
-      <h1>Trader315 Blog Studio <small>v1.0.27</small></h1>
+      <h1>Trader315 Blog Studio <small>v1.0.28</small></h1>
       <p>키워드 분석 → 내 스타일 학습 → 종목 수치 → AI 원고 → 썸네일 이미지 → 1초 복붙 → 내부 링크 지도</p>
     </div>
   </div>
@@ -427,6 +427,16 @@
           <button class="btn sm" id="btnPolish" type="button">✨ 걸린 항목 자동 다듬기</button>
           <span class="hint" id="polishHint">! 로 걸린 AI 클리셰·교과서 어미·과거 글 복사·미검증 수치를 한 번에 고쳐 본문을 바꿉니다. 표·종목·구조는 건드리지 않습니다.</span>
         </div>
+      </div>
+
+      <!-- v1.0.28) 발행 전 로컬 점검 — AI 호출 0회, 제목·본문만 파이썬으로 본다 -->
+      <div class="prepublish" id="prepublishBar" hidden>
+        <div class="pp-head">
+          <span class="pp-label">발행 전 로컬 점검</span>
+          <span class="pp-score" id="prepublishScore"></span>
+        </div>
+        <div class="pp-items" id="prepublishItems"></div>
+        <p class="pp-hint">AI를 쓰지 않고 제목·본문만 봅니다 — 제목 30자 초과, 메인 키워드 첫 20자 배치, 같은 어미 3문장 연속, 180자 넘는 모바일 문단.</p>
       </div>
 
       <div class="actions">

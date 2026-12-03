@@ -941,7 +941,7 @@ class TestHttpApi(TempDataCase):
         status, data = self.json_call("/api/health")
         self.assertEqual(status, 200)
         self.assertEqual(data["version"], bs.VERSION)
-        self.assertEqual(data["version"], "1.0.27")
+        self.assertEqual(data["version"], "1.0.28")
 
     def test_static_app_js_serves_thumbnail_code(self):
         status, headers, raw = self.call("/app.js")
@@ -2341,7 +2341,7 @@ class TestUiAssets(unittest.TestCase):
     def test_version_matches(self):
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.27")
+        self.assertEqual(bs.VERSION, "1.0.28")
 
 
 # ---------------------------------------------------------------------------
@@ -2956,9 +2956,9 @@ class TestUiAssetsV105(unittest.TestCase):
         self.assertIn(".macro-grid", css)
         self.assertIn(".macro-card", css)
         self.assertIn(".macro-auto.on", css)
-        self.assertIn("v1.0.27", css)
+        self.assertIn("v1.0.28", css)
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.27", bat)
+        self.assertIn("v1.0.28", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("정책·거시 빅이슈 속보", readme)
@@ -3242,7 +3242,7 @@ class TestUiAssetsV106(unittest.TestCase):
     def test_version_label_is_current(self):
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.27")
+        self.assertEqual(bs.VERSION, "1.0.28")
 
 
 # ---------------------------------------------------------------------------
@@ -3319,12 +3319,12 @@ class TestUiAssetsV107(unittest.TestCase):
         self.assertIn(".thumb-canvas-grid", css)
         self.assertIn(".thumb-bg-drop", css)
         self.assertIn("aspect-ratio:1/1", css)
-        self.assertIn("v1.0.27", css)
+        self.assertIn("v1.0.28", css)
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.27")
+        self.assertEqual(bs.VERSION, "1.0.28")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.27", bat)
+        self.assertIn("v1.0.28", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("내 차트 배경 얹기", readme)
@@ -4078,7 +4078,7 @@ class TestLinkMapHttp(unittest.TestCase):
     def test_health_is_current_version(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.27")
+        self.assertEqual(data["version"], "1.0.28")
 
     def test_linkmap_get_and_status(self):
         status, data = self.call("/api/linkmap")
@@ -4145,9 +4145,9 @@ class TestUiAssetsV108(unittest.TestCase):
         css = self.read("style.css")
         for token in (".card.linkmap", ".lm-pbar", ".lm-card", ".lm-badge.orphan", ".lm-box"):
             self.assertIn(token, css)
-        self.assertIn("v1.0.27", css)
+        self.assertIn("v1.0.28", css)
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.27", bat)
+        self.assertIn("v1.0.28", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("내부 링크 지도", readme)
@@ -4596,7 +4596,7 @@ class TestFactApiV1010(unittest.TestCase):
     def test_health_is_1_0_10(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.27")
+        self.assertEqual(data["version"], "1.0.28")
 
     def test_verify_facts_endpoint(self):
         quote = fact_quote()
@@ -5675,13 +5675,13 @@ class TestReleaseV1014(unittest.TestCase):
     """v1.0.14) 버전 표기가 앱·화면·README·bat 에 모두 같게 박혔는지."""
 
     def test_version_is_bumped_everywhere(self):
-        self.assertEqual(bs.VERSION, "1.0.27")
+        self.assertEqual(bs.VERSION, "1.0.28")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.27", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.28", (ROOT / "web" / name).read_text(encoding="utf-8"))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.27", bat)
+        self.assertIn("v1.0.28", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.28", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
         self.assertIn("## 14. v1.0.16 변경 내용", readme)
         self.assertIn("## 15. v1.0.15 변경 내용", readme)
@@ -6194,10 +6194,10 @@ class TestUiAssetsV1014(unittest.TestCase):
         esprima.parseScript(self.read("app.js"))
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.27")
-        self.assertIn("v1.0.27", self.read("index.html"))
-        self.assertIn("v1.0.27", self.read("app.js"))
-        self.assertIn("v1.0.27", self.read("style.css"))
+        self.assertEqual(bs.VERSION, "1.0.28")
+        self.assertIn("v1.0.28", self.read("index.html"))
+        self.assertIn("v1.0.28", self.read("app.js"))
+        self.assertIn("v1.0.28", self.read("style.css"))
 
 
 # ---------------------------------------------------------------------------
@@ -7334,13 +7334,13 @@ class TestPolishUiV1016(unittest.TestCase):
         self.assertIn("renderChecklist(r.checklist", js)
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.27")
+        self.assertEqual(bs.VERSION, "1.0.28")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.27", self.read(name))
+            self.assertIn("v1.0.28", self.read(name))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.27", bat)
+        self.assertIn("v1.0.28", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.28", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
 
 
@@ -7859,11 +7859,11 @@ class TestNumberedNaverHtmlV1017(unittest.TestCase):
 
 class TestReleaseV1017(unittest.TestCase):
     def test_version_is_1_0_17(self):
-        self.assertEqual(bs.VERSION, "1.0.27")
+        self.assertEqual(bs.VERSION, "1.0.28")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.27", bat)
+        self.assertIn("v1.0.28", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.28", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
 
     def test_readme_keeps_old_changelog(self):
@@ -8700,7 +8700,7 @@ class TestUiModeWiringV1019(unittest.TestCase):
         html = self.read("index.html")
         for needle in ('id="modeTheme"', 'id="modeGeneral"', 'data-mode="theme"', 'data-mode="general"',
                        'id="modeGuide"', 'id="modeFormat"', 'id="migrateBar"', "🔥 테마·관련주 글",
-                       "📝 일반 경제·투자 글", "v1.0.27"):
+                       "📝 일반 경제·투자 글", "v1.0.28"):
             self.assertIn(needle, html)
 
     def test_app_js_wires_mode_and_pinned_editor(self):
@@ -8713,7 +8713,7 @@ class TestUiModeWiringV1019(unittest.TestCase):
 
     def test_css_has_mode_styles(self):
         css = self.read("style.css")
-        for rule in (".mode-switch", ".mode-btn.on", ".mode-guide", ".notice.migrate", "v1.0.27"):
+        for rule in (".mode-switch", ".mode-btn.on", ".mode-guide", ".notice.migrate", "v1.0.28"):
             self.assertIn(rule, css)
 
 
@@ -8729,7 +8729,7 @@ def _strip_hrefs(html):
 
 class TestReleaseV1020(unittest.TestCase):
     def test_version_is_1_0_20(self):
-        self.assertEqual(bs.VERSION, "1.0.27")
+        self.assertEqual(bs.VERSION, "1.0.28")
 
     def test_pinned_box_is_one_cell_table(self):
         html = bs.md_to_naver(bs.compose_markdown("제목", [], _theme_body(with_box=True)))["html"]
@@ -8896,7 +8896,7 @@ class TestPinnedBoxHttpV1020(unittest.TestCase):
     def test_health_reports_1_0_20(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.27")
+        self.assertEqual(data["version"], "1.0.28")
 
     def test_to_naver_html_renders_pinned_table(self):
         markdown = bs.compose_markdown("핵융합 관련주", [], _theme_body(with_box=True))
@@ -8920,12 +8920,12 @@ class TestReleaseV1021(TempDataCase):
     def test_version_everywhere(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8")
-        self.assertEqual(bs.VERSION, "1.0.27")
-        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
+        self.assertEqual(bs.VERSION, "1.0.28")
+        self.assertIn("# Trader315 Blog Studio v1.0.28", readme)
         self.assertIn("## 9. v1.0.21 변경 내용", readme)
-        self.assertIn("v1.0.27", bat)
+        self.assertIn("v1.0.28", bat)
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.27", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.28", (ROOT / "web" / name).read_text(encoding="utf-8"))
 
     def test_env_example_num_grounding_by_default(self):
         example = (ROOT / ".env.example").read_text(encoding="utf-8")
@@ -8999,14 +8999,14 @@ class TestReleaseV1022(unittest.TestCase):
         return float(m.group(1))
 
     def test_version_everywhere(self):
-        self.assertEqual(bs.VERSION, "1.0.27")
+        self.assertEqual(bs.VERSION, "1.0.28")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.27", self.read(name))
+            self.assertIn("v1.0.28", self.read(name))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.27", bat)
+        self.assertIn("v1.0.28", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
-        self.assertIn("## 8-5. v1.0.22 변경 내용", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.28", readme)
+        self.assertIn("## 8-6. v1.0.22 변경 내용", readme)
         self.assertIn("## 9. v1.0.21 변경 내용", readme)
 
     def test_export_font_sizes_are_mobile_readable(self):
@@ -9467,19 +9467,19 @@ class TestReleaseV1023(unittest.TestCase):
         return (ROOT / name).read_text(encoding="utf-8")
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.27")
-        self.assertEqual(self.read("VERSION").strip(), "1.0.27")
-        self.assertEqual(au.local_version(ROOT), "1.0.27")
+        self.assertEqual(bs.VERSION, "1.0.28")
+        self.assertEqual(self.read("VERSION").strip(), "1.0.28")
+        self.assertEqual(au.local_version(ROOT), "1.0.28")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.27", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.28", (ROOT / "web" / name).read_text(encoding="utf-8"))
         bat = self.read("start_blog_studio.bat")
-        self.assertIn("v1.0.27", bat)
+        self.assertIn("v1.0.28", bat)
         readme = self.read("README.md")
-        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
-        self.assertIn("## 8. v1.0.27 변경 내용", readme)
-        self.assertIn("## 8-3. v1.0.24 변경 내용", readme)
-        self.assertIn("## 8-4. v1.0.23 변경 내용", readme)
-        self.assertIn("## 8-5. v1.0.22 변경 내용", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.28", readme)
+        self.assertIn("## 8. v1.0.28 변경 내용", readme)
+        self.assertIn("## 8-4. v1.0.24 변경 내용", readme)
+        self.assertIn("## 8-5. v1.0.23 변경 내용", readme)
+        self.assertIn("## 8-6. v1.0.22 변경 내용", readme)
         self.assertIn("Trader315_블로그_스튜디오.bat", readme)
 
     def test_gitignore_blocks_secrets(self):
@@ -9492,7 +9492,7 @@ class TestReleaseV1023(unittest.TestCase):
     def test_health_reports_new_version(self):
         self.assertEqual(bs.APP_NAME, "Trader315 Blog Studio")
         body = json.dumps({"ok": True, "app": bs.APP_NAME, "version": bs.VERSION})
-        self.assertIn('"version": "1.0.27"', body)
+        self.assertIn('"version": "1.0.28"', body)
 
 
 # ---------------------------------------------------------------------------
@@ -9550,7 +9550,7 @@ class TestBatLineEndingsV1025(unittest.TestCase):
         # 업데이트 실패로 스튜디오 실행이 끊기면 안 된다
         between = text[text.index("python auto_update.py"):text.index("python blog_studio.py")]
         self.assertNotIn("exit /b", between)
-        self.assertIn("v1.0.27", text)
+        self.assertIn("v1.0.28", text)
         self.assertIn("chcp 65001", text)
 
     def test_start_bat_still_has_python_check_and_error(self):
@@ -10028,13 +10028,13 @@ class TestGroqV1026(TempDataCase):
 
     def test_release_version_and_docs(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertEqual(bs.VERSION, "1.0.27")
-        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.27")
+        self.assertEqual(bs.VERSION, "1.0.28")
+        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.28")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.27", (ROOT / "web" / name).read_text(encoding="utf-8"))
-        self.assertIn("v1.0.27", (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8"))
-        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
-        self.assertIn("## 8. v1.0.27 변경 내용", readme)
+            self.assertIn("v1.0.28", (ROOT / "web" / name).read_text(encoding="utf-8"))
+        self.assertIn("v1.0.28", (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8"))
+        self.assertIn("# Trader315 Blog Studio v1.0.28", readme)
+        self.assertIn("## 8. v1.0.28 변경 내용", readme)
         self.assertIn("Groq", readme)
         example = (ROOT / ".env.example").read_text(encoding="utf-8")
         self.assertIn("AI_PROVIDER=", example)
@@ -10043,7 +10043,7 @@ class TestGroqV1026(TempDataCase):
 
 
 # ---------------------------------------------------------------------------
-# v1.0.27) 빈 폴더가 ~/.trader315 의 API 키·설정을 지우던 문제
+# v1.0.28) 빈 폴더가 ~/.trader315 의 API 키·설정을 지우던 문제
 #   - 빈 폴더에서 처음 켜면 자동 링크 동기화가 data/config.json 의 links 만 채운다.
 #   - 그 링크만 보고 '설정 있음'으로 판단해 ~/.trader315 를 빈 값으로 덮어썼다.
 # ---------------------------------------------------------------------------
@@ -10218,12 +10218,220 @@ class TestGlobalDataWipeGuardV1027(TempDataCase):
 
     def test_release_version_and_docs(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertEqual(bs.VERSION, "1.0.27")
-        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.27")
+        self.assertEqual(bs.VERSION, "1.0.28")
+        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.28")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.27", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.28", (ROOT / "web" / name).read_text(encoding="utf-8"))
         for bat in ("start_blog_studio.bat", "Trader315_블로그_스튜디오.bat"):
-            self.assertIn("v1.0.27", (ROOT / bat).read_text(encoding="utf-8"))
-        self.assertIn("# Trader315 Blog Studio v1.0.27", readme)
-        self.assertIn("## 8. v1.0.27 변경 내용", readme)
+            self.assertIn("v1.0.28", (ROOT / bat).read_text(encoding="utf-8"))
+        self.assertIn("# Trader315 Blog Studio v1.0.28", readme)
+        self.assertIn("## 8. v1.0.28 변경 내용", readme)
         self.assertIn("~/.trader315", readme)
+
+
+# ---------------------------------------------------------------------------
+# v1.0.28) 모드별 제목 규칙 · 독자 궁금증 3단 구조 · 발행 전 로컬 점검
+# ---------------------------------------------------------------------------
+
+
+class TestTitleRulesV1028(unittest.TestCase):
+    """선택지를 늘리지 않고 모드마다 제목 규칙 하나만 준다."""
+
+    def test_common_title_rule_is_25_chars_and_keyword_front(self):
+        rule = bs.TITLE_RULE_BLOCK
+        self.assertIn("25자 안팎", rule)
+        self.assertIn("첫 20자", rule)
+        self.assertIn("낚시하지 않는다", rule)
+
+    def test_general_mode_title_is_factual_search_type(self):
+        block = bs.article_mode_prompt_block("general", bs.DEFAULT_CONFIG)
+        self.assertIn(bs.TITLE_GENERAL_HOOK_BLOCK, block)
+        self.assertIn("검색 연금형", block)
+        self.assertIn("담백한 사실형", block)
+        self.assertNotIn("홈판형", block)
+
+    def test_theme_mode_title_has_home_feed_hook(self):
+        block = bs.article_mode_prompt_block("theme", bs.DEFAULT_CONFIG)
+        self.assertIn(bs.TITLE_THEME_HOOK_BLOCK, block)
+        self.assertIn("홈판형", block)
+        self.assertIn("통념을 뒤집는 반전", block)
+        self.assertIn("손실 회피", block)
+        self.assertIn("25~30자", block)
+
+    def test_both_mode_prompts_carry_title_and_reader_question_blocks(self):
+        for mode in ("theme", "general"):
+            prompt = bs.build_generation_prompt({"keyword": "로봇 테마주", "mode": mode})
+            self.assertIn(bs.TITLE_RULE_BLOCK, prompt)
+            self.assertIn(bs.READER_QUESTIONS_BLOCK, prompt)
+            self.assertIn("실전 판단 기준", prompt)
+            self.assertIn("새 정보를 하나씩", prompt)
+
+    def test_reader_questions_forbid_progress_filler(self):
+        block = bs.READER_QUESTIONS_BLOCK
+        self.assertIn("진행 예고", block)
+        self.assertIn("테마 모드의 고정 순서", block)
+
+    def test_studio_rules_have_one_title_rule(self):
+        rules = bs.STUDIO_RULES
+        self.assertIn("제목 3~5안", rules)
+        self.assertIn("25자 안팎", rules)
+        self.assertIn("첫 20자", rules)
+        self.assertIn("테마주 글은 메인 키워드 뒤에", rules)
+        self.assertNotIn("feedTitles", rules)
+
+    def test_output_specs_have_no_second_title_track(self):
+        for spec in (bs.OUTPUT_SPEC, bs.GENERAL_OUTPUT_SPEC, bs.THEME_OUTPUT_SPEC):
+            self.assertNotIn("feedTitles", spec)
+            self.assertIn("25자 안팎", spec)
+
+    def test_blueprint_specs_use_mode_specific_25_char_rule(self):
+        self.assertIn("25자 안팎", bs.BLUEPRINT_SPEC)
+        self.assertIn("첫 20자", bs.BLUEPRINT_SPEC)
+        self.assertIn("25자 안팎", bs.THEME_BLUEPRINT_SPEC)
+        self.assertIn("담백한 사실형", bs.GENERAL_BLUEPRINT_SPEC)
+
+    def test_generation_review_checks_title_rule(self):
+        prompt = bs.build_generation_prompt({"keyword": "로봇 테마주"})
+        self.assertIn("제목을 다시 본다", prompt)
+        self.assertIn("본문 근거 없는 과장은 지운다", prompt)
+
+    def test_parse_generation_has_no_feed_titles_key(self):
+        raw = json.dumps(
+            {"titles": ["로봇 테마주, 대장주 기준", "둘째 안", "셋째 안"], "body": "본문입니다."},
+            ensure_ascii=False,
+        )
+        out = bs.parse_generation(raw)
+        self.assertEqual(len(out["titles"]), 3)
+        self.assertNotIn("feedTitles", out)
+
+
+class TestPrepublishCheckV1028(TempDataCase):
+    """발행 전 로컬 점검 — AI·네트워크 호출 0회."""
+
+    def _item(self, out, key):
+        return next(item for item in out["items"] if item["key"] == key)
+
+    def test_short_title_with_keyword_front_passes(self):
+        out = bs.prepublish_check(
+            "로봇 테마주, 대장주와 부품주 가르는 기준", "첫 문단입니다.", keyword="로봇 테마주"
+        )
+        self.assertTrue(out["ok"])
+        self.assertEqual(out["ai_calls"], 0)
+        self.assertTrue(self._item(out, "title_length")["ok"])
+        self.assertTrue(self._item(out, "keyword_front")["ok"])
+
+    def test_long_title_over_30_chars_warns(self):
+        title = "로봇 테마주, 지금 사도 될까 … 대장주와 부품주 가르는 3가지 기준"
+        out = bs.prepublish_check(title, "")
+        item = self._item(out, "title_length")
+        self.assertFalse(item["ok"])
+        self.assertFalse(out["ok"])
+        self.assertIn("30자", item["detail"])
+        self.assertIn("25자", item["detail"])
+
+    def test_keyword_after_first_20_chars_warns(self):
+        title = "지금 사도 될까 판단하기 전에 먼저 확인할 것, 로봇 테마주"
+        out = bs.prepublish_check(title, "", keyword="로봇")
+        item = self._item(out, "keyword_front")
+        self.assertFalse(item["ok"])
+        self.assertIn("첫 20자", item["detail"])
+
+    def test_keyword_check_ignores_spaces_and_case(self):
+        out = bs.prepublish_check("로봇테마주 대장주 기준", "", keyword="로봇 테마주")
+        self.assertTrue(self._item(out, "keyword_front")["ok"])
+
+    def test_same_ending_three_sentences_warns(self):
+        body = "첫 문장입니다. 둘째 문장입니다. 셋째 문장입니다."
+        out = bs.prepublish_check("", body)
+        item = self._item(out, "ending_repeat")
+        self.assertFalse(item["ok"])
+        self.assertEqual(item["count"], 1)
+        self.assertIn("입니다", item["detail"])
+
+    def test_same_ending_two_sentences_passes(self):
+        out = bs.prepublish_check("", "첫 문장입니다. 둘째 문장입니다. 셋째 문장이죠.")
+        self.assertTrue(self._item(out, "ending_repeat")["ok"])
+
+    def test_plain_style_ending_repeat_warns(self):
+        out = bs.prepublish_check("", "차트가 좋다. 수급도 좋다. 재무도 좋다.")
+        item = self._item(out, "ending_repeat")
+        self.assertFalse(item["ok"])
+        self.assertEqual(item["count"], 1)
+
+    def test_long_paragraph_over_180_chars_warns(self):
+        out = bs.prepublish_check("", "가" * 181)
+        item = self._item(out, "long_paragraph")
+        self.assertFalse(item["ok"])
+        self.assertEqual(item["count"], 1)
+
+    def test_180_char_paragraph_passes(self):
+        out = bs.prepublish_check("", "가" * 180)
+        self.assertTrue(self._item(out, "long_paragraph")["ok"])
+
+    def test_table_and_placeholder_lines_are_not_counted(self):
+        body = (
+            "| " + "가" * 200 + " |\n\n"
+            "[차트 위치: " + "나" * 200 + "]\n\n"
+            "짧은 문단입니다."
+        )
+        out = bs.prepublish_check("", body)
+        self.assertTrue(self._item(out, "long_paragraph")["ok"])
+
+    def test_empty_draft_has_no_items(self):
+        out = bs.prepublish_check("", "", keyword="로봇")
+        self.assertTrue(out["empty"])
+        self.assertEqual(out["items"], [])
+        self.assertTrue(out["ok"])
+        self.assertEqual(out["ai_calls"], 0)
+
+    def test_endpoint_never_calls_ai(self):
+        server, port = bs.build_server(0, tries=3)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            payload = {
+                "title": "로봇 테마주, 지금 사도 될까 … 대장주와 부품주 가르는 3가지 기준",
+                "body": "첫 문장입니다. 둘째 문장입니다. 셋째 문장입니다.",
+                "keyword": "로봇 테마주",
+            }
+            req = urllib.request.Request(
+                "http://127.0.0.1:%d/api/prepublish" % port,
+                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with mock.patch.object(bs, "call_ai", side_effect=AssertionError("AI 호출 금지")), \
+                    mock.patch.object(bs, "call_gemini", side_effect=AssertionError("AI 호출 금지")):
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+        self.assertFalse(data["ok"])
+        self.assertEqual(data["ai_calls"], 0)
+        self.assertGreaterEqual(len(data["warnings"]), 2)
+
+    def test_generate_response_includes_prepublish(self):
+        payload = json.dumps(
+            {
+                "titles": ["로봇 테마주, 대장주만 보면 놓치는 3가지"],
+                "body": "첫 문단입니다.\n\n> 소제목\n\n둘째 문단입니다.",
+                "tags": ["로봇테마주"],
+                "thumbs": [],
+            },
+            ensure_ascii=False,
+        )
+        with mock.patch.object(bs, "call_ai", return_value=payload), \
+                mock.patch.object(
+                    bs,
+                    "fetch_issue_news_facts",
+                    return_value={"queries": [], "items": [], "sources": [], "warnings": []},
+                ), \
+                mock.patch.object(bs, "verify_article_facts", return_value=None):
+            out = bs.api_generate({"keyword": "로봇 테마주"})
+        self.assertIn("prepublish", out)
+        self.assertEqual(out["prepublish"]["ai_calls"], 0)
+        self.assertEqual(
+            out["prepublish"]["title_len"], bs.prepublish_title_length(out["titles"][0])
+        )

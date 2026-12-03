@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Trader315 Blog Studio v1.0.27
+Trader315 Blog Studio v1.0.28
 ===========================
 네이버 블로그(blog.naver.com/trader315) 전용 로컬 원고 스튜디오.
 
@@ -257,6 +257,15 @@ Trader315 Blog Studio v1.0.27
    - 이 폴더에 키가 없고 ~/.trader315 에 키가 있으면 덮어쓰지 않고 **복원**합니다.
    - `mirror_to_global()`·`sync_env_file()`·`migrate_grounding_setting()` 는 기존 ~/.trader315 의
      키·말투를 빈 값으로 지우지 않습니다 (`_copy_config_safely()` · `_copy_env_safely()`).
+38) 모드별 제목 규칙·독자 궁금증 3단 구조·발행 전 로컬 점검 (v1.0.28) : @nal._.aram 블로그 방식에서
+   가져온 세 가지를 원고 1회 호출(AI 추가 호출 0회) 안에서 처리합니다.
+   - **모드별 제목 규칙**: 📝 일반 글은 25자 안팎·메인 키워드를 첫 20자 안에 둔 담백한 사실형,
+     🔥 테마주 글은 메인 키워드를 앞에 두고 숫자·통념 반전·손실 회피 훅을 붙인 홈판형(25~30자).
+   - **독자 궁금증 3단 구조**: 본문이 ① 왜 중요한가+핵심 답 → ② 구체 근거·종목·사례 →
+     ③ 실전 판단 기준 순서로 답하고, 소제목마다 새 정보만 더하며 진행 예고·목차로 칸을 채우지 않는다.
+   - **발행 전 로컬 점검**: 파이썬만으로 제목 30자 초과·메인 키워드 뒤배치(첫 20자),
+     같은 어미 3문장 연속, 180자 넘는 모바일 긴 문단을 잡아 화면에 `통과`/`고칠 것`으로 보여줍니다.
+     `/api/generate` 응답의 `prepublish` 와 `POST /api/prepublish`(AI·네트워크 0회)가 같은 함수를 씁니다.
 """
 
 from __future__ import annotations
@@ -285,7 +294,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Trader315 Blog Studio"
-VERSION = "1.0.27"
+VERSION = "1.0.28"
 DEFAULT_PORT = 8766
 KST = timezone(timedelta(hours=9))
 USER_AGENT = (
@@ -8681,10 +8690,11 @@ STUDIO_RULES = """[근형님 글쓰기 철칙 — 반드시 지킬 것]
 14. 종목 수치가 여러 개(예: 10개 이상) 주어지면 임의로 3~4개만 추리지 않는다. 성격/역할별(대장주·소부장·후발주 등)로 묶어 최소 8~10개 이상, 가능하면 전달받은 전체 종목을 빠짐없이 정리한다.
    - 전달된 종목 수가 N개면 표에도 본문에도 N개 전부다. 20종목을 받았는데 5~6개만 골라 쓰고 나머지를 빼면 실패다(프롬프트의 `[전 종목 필수]` 블록을 따른다).
    - 표에 올린 종목은 표 아래 본문에서도 하나씩 개별로 풀어 쓴다. 3~4개로 추리는 것도, 표 한 칸으로 대신하는 것도 안 된다(19번).
-15. 제목 3~5안 (v1.0.12): 전부 `[메인 이슈/검색 키워드], [1년 내내 검색되는 세부키워드·질문]` 조합으로 만든다.
-   - 예: "가상자산 과세 유예, 2029년 확정일까 … 올해 말 코인 매도 기준과 주의점" / "로봇 테마주 급등, 지금 사도 될까 … 대장주와 부품주 가르는 3가지 기준"
+15. 제목 3~5안 (v1.0.28): 전부 `[메인 이슈/검색 키워드], [1년 내내 검색되는 세부키워드·질문]` 조합으로 **25자 안팎**(공백 포함, 최대 30자). 메인 키워드를 제목 첫 20자 안에 둔다.
+   - 예: "로봇 테마주, 지금 사도 될까 … 대장주와 부품주 가르는 3가지 기준"
+   - 모드에 따라 훅을 다르게 쓴다. 📝 일반 글은 담백한 사실형, 🔥 테마주 글은 메인 키워드 뒤에 구체적 숫자·통념 반전·손실 회피 훅을 붙인다.
    - 단발 뉴스 제목("○○ 발표", "○○ 급등")만 있는 안은 만들지 않는다. 뒤쪽은 기준·계산법·비교·전망처럼 시간이 지나도 검색되는 말로 채운다.
-   - 각 안은 훅을 다르게(수치형·반전형·질문형), 30자 안팎으로 쓴다. 첫 번째 안이 가장 추천하는 제목이다.
+   - 3안은 훅을 다르게(수치형·반전형·질문형) 쓰되, 본문이 뒷받침하지 않는 과장은 쓰지 않는다. 첫 번째 안이 가장 추천하는 제목이다.
 16. 비교표 (v1.0.12): 마크다운 표 1개를 반드시 넣는다. 모바일에서 3초 안에 스캔되게 2~5행, 2~4칸.
    - 위치는 글 설계도(placements.table)가 지정한 자리를 따른다. 설계도가 없으면 도입 첫 3줄 바로 뒤에 둔다.
    - 정책·제도·세금 이슈면 `| 구분 | 현행 | 변경안(추진) |`, 기준 정리 글이면 `| 항목 | 기준 | 주의점 |` 처럼 만든다.
@@ -8753,15 +8763,50 @@ GENERAL_MODE_PROMPT = """[글 모드 — 📝 일반 경제·투자 글 : 서술
 - 분량은 공백 포함 2,000~3,200자. 사진/자료 자리는 1~2곳만.
 - 뉴스 요약이나 개론으로 끝내지 않는다. 내 경험과 기준이 드러나는 칼럼으로 쓴다."""
 
+# v1.0.28) @nal._.aram 블로그 방식 — 모드별 제목 규칙 · 독자 궁금증 3단 구조
+#   원고 1회 호출 안에서 처리한다. 추가 AI 호출은 없다.
+TITLE_RULE_BLOCK = """[제목 규칙 — v1.0.28, 모든 제목안 공통]
+- 제목은 **25자 안팎**(공백 포함, 최대 30자)이 기준이다. 네이버 모바일 검색 결과에서 제목이 잘리지 않는 길이다. 30자를 넘으면 뒤쪽이 잘린다.
+- **메인 키워드를 제목 맨 앞 첫 20자 안**에 둔다. 예: '로봇 테마주, 지금 사도 될까 … 대장주와 부품주 가르는 기준'처럼 주제어가 먼저 보여야 검색에서 잡힌다.
+- 본문이 뒷받침하지 않는 과장·공포·확정 표현('무조건', '폭망', '확정' 등)으로 낚시하지 않는다. 제목의 숫자·표현은 본문 근거와 같아야 한다.
+- 단발 뉴스 제목('○○ 발표', '○○ 급등')만 있는 안은 만들지 않는다. 뒤쪽은 기준·계산법·비교·전망처럼 시간이 지나도 검색되는 말로 채운다.
+- 훅을 다르게 한 3안을 만들되, 첫 번째 안이 가장 추천하는 제목이다."""
+
+TITLE_GENERAL_HOOK_BLOCK = """[📝 일반 글 모드 제목 — 검색 연금형]
+- 이 모드의 제목은 **검색으로 오래 먹히는 담백한 사실형** 하나로 간다. 선정적 표현·반전 연출 없이 주제와 기준을 그대로 적는다.
+- 메인 키워드를 첫 20자 안에 두고, 뒤에는 '기준·계산법·비교·전망·주의점'처럼 1년 내내 검색되는 말을 붙인다. 25자 안팎을 지킨다."""
+
+TITLE_THEME_HOOK_BLOCK = """[🔥 테마주 모드 제목 — 홈판형]
+- 이 모드의 제목은 **메인 키워드를 앞에 두고 뒤에 훅을 붙이는 홈판형**이다. 검색어만 나열한 밋밋한 제목은 쓰지 않는다.
+- 훅은 아래 셋 중 하나를 쓴다. (본문에 근거가 있을 때만)
+  · 구체적 숫자: '로봇 테마주, 대장주만 보면 놓치는 3가지'
+  · 통념을 뒤집는 반전: '대장주만 보고 들어갔다간 물리는 이유'
+  · 손실 회피·호기심: '이 선 하나 깨지면 로봇 테마주는 끝입니다'
+- 그래도 **25~30자 안에 끝낸다.** 모바일 검색에서 잘리면 훅도 소용없다. 메인 키워드는 첫 20자 안에 남긴다.
+- 훅은 본문 사실로만 만든다. 본문에 없는 수치·사건으로 낚시하면 실패다. 3안은 숫자형·반전형·질문형처럼 각도를 다르게 한다."""
+
+READER_QUESTIONS_BLOCK = """[독자 궁금증 3단 구조 — 본문 흐름, v1.0.28]
+검색해서 들어온 독자가 순서대로 갖는 세 가지 궁금증에 답하도록 본문을 짠다.
+1) 왜 중요한가 + 핵심 답 — 도입에서 지금 이 이슈가 왜 문제인지, 그래서 결론이 무엇인지 먼저 준다.
+2) 구체 근거·종목·사례 — 기사 사실·숫자·종목으로 1)의 답을 받친다.
+3) 실전 판단 기준 — 독자가 오늘 무엇을 보고 결정하면 되는지 기준을 준다.
+- 소제목마다 새 정보를 하나씩 더한다. 앞 절에서 이미 말한 내용을 다른 말로 반복하지 않는다.
+- 목차·'먼저/다음으로/마지막으로' 같은 진행 예고로 칸을 채우지 않는다. 소제목은 내용으로 바로 시작한다.
+- 테마 모드의 고정 순서(도입 → 종목별 번호 소제목 → 마무리)와 일반 모드의 서술형 순서는 그대로 두고, 그 틀 안에서 이 세 궁금증이 채워지게 쓴다."""
+
 
 def article_mode_prompt_block(mode, cfg=None):
     """모드별 글쓰기 지시 — 모드 미지정(예전 방식)이면 빈 문자열."""
     key = article_mode(mode)
     if key == ARTICLE_MODE_THEME:
-        return THEME_MODE_PROMPT % build_pinned_links_markdown(cfg)
-    if key == ARTICLE_MODE_GENERAL:
-        return GENERAL_MODE_PROMPT
-    return ""
+        base = THEME_MODE_PROMPT % build_pinned_links_markdown(cfg)
+    elif key == ARTICLE_MODE_GENERAL:
+        base = GENERAL_MODE_PROMPT
+    else:
+        return ""
+    # v1.0.28) 모드별 제목 규칙 + 독자 궁금증 3단 구조 — 선택지 없이 모드에 맞는 한 가지 규칙만 준다
+    hook_block = TITLE_GENERAL_HOOK_BLOCK if key == ARTICLE_MODE_GENERAL else TITLE_THEME_HOOK_BLOCK
+    return "\n\n".join([base, TITLE_RULE_BLOCK, hook_block, READER_QUESTIONS_BLOCK])
 
 
 def _drop_rule_items(text, numbers):
@@ -9019,7 +9064,7 @@ OUTPUT_SPEC = """[출력 형식]
     {"line1": "다른 표현 첫째 줄", "line2": "다른 표현 둘째 줄"}
   ]
 }
-- titles 는 3~5안. 전부 '[메인 이슈/검색 키워드], [1년 내내 검색되는 세부키워드·질문]' 조합이고, 첫 번째가 가장 추천하는 제목이다. 단발 뉴스 제목은 넣지 않는다.
+- titles 는 3~5안. 전부 '[메인 이슈/검색 키워드], [1년 내내 검색되는 세부키워드·질문]' 조합으로 25자 안팎(최대 30자), 메인 키워드를 첫 20자 안에 둔다. 첫 번째 안이 가장 추천하는 제목이다. 단발 뉴스 제목은 넣지 않는다.
 - body 순서: 첫 3줄 훅 → 빈 줄 → 상단 비교표 → 빈 줄 → 소제목·본문 → 리스크 변수 → 마무리·고정 엔딩 → ([하단 Q&A] 지시가 '넣지 않음'이면 여기서 끝) '> 자주 묻는 질문' 아래 Q./A. 2~3개.
 - 표는 `| 칸 | 칸 |` 줄과 `|---|---|` 구분선 줄로만 쓴다. 표 안에 줄바꿈·사진 자리를 넣지 않는다.
 - 본문에 '## 제목' 같은 섹션 머리표를 넣지 않는다. 소제목은 '>' 인용구만.
@@ -9040,7 +9085,7 @@ GENERAL_OUTPUT_SPEC = """[출력 형식]
     {"line1": "다른 표현 첫째 줄", "line2": "다른 표현 둘째 줄"}
   ]
 }
-- titles 는 3~5안. 전부 '[메인 이슈/검색 키워드], [1년 내내 검색되는 세부키워드·질문]' 조합이고, 첫 번째가 가장 추천하는 제목이다.
+- titles 는 3~5안. 전부 25자 안팎(최대 30자), 메인 키워드를 첫 20자 안에 둔다. 모드에 맞는 훅(일반=사실형, 테마=숫자·반전·손실 회피)을 쓴다. 첫 번째 안이 가장 추천하는 제목이다.
 - body 순서: 첫 3줄 훅 → 빈 줄 → `> 한 줄` 인용구 소제목과 서술형 문단 3~5개 → 차트/자료 자리 1~2곳 → 리스크 변수 → 마무리·고정 엔딩 → 면책 문구.
 - 밸류체인 표·종목별 개별 풀이·번호 소제목(1. 2. 3.)을 넣지 않는다. 표는 주제상 꼭 필요할 때만 3행 이내 1개.
 - 차트/자료 자리는 `[차트 위치: ...]` 또는 `[자료 이미지 자리: ...]`로 1~2곳만. 사진 자리를 남발하지 않는다.
@@ -9072,7 +9117,7 @@ THEME_OUTPUT_SPEC = """[출력 형식]
     {"line1": "다른 표현 첫째 줄", "line2": "다른 표현 둘째 줄"}
   ]
 }
-- titles 는 3~5안. 전부 '[메인 이슈/검색 키워드], [1년 내내 검색되는 세부키워드·질문]' 조합이고, 첫 번째가 가장 추천하는 제목이다. 단발 뉴스 제목은 넣지 않는다.
+- titles 는 3~5안. 전부 '[메인 이슈/검색 키워드], [1년 내내 검색되는 세부키워드·질문]' 조합으로 25자 안팎(최대 30자), 메인 키워드를 첫 20자 안에 둔다. 첫 번째 안이 가장 추천하는 제목이다. 단발 뉴스 제목은 넣지 않는다.
 - body 순서: 도입(오늘 뉴스 핵심 3~4줄) → 종목마다 `1. 종목명(코드) — 한 줄 설명` → [차트 위치] → 시가총액·거래대금 한 줄 → 사업 2~3줄+실전 코멘트 → [재무제표 위치] → 재무 한 줄 평 → 마무리·고정 엔딩 → 면책 → 맨 하단 📌 3대 칼럼 박스.
 - **비교표를 넣지 않는다.** `| ... |` 마크다운 표를 쓰지 않는다. 표·손익 계산 예시로 종목 설명을 대신하지 않는다.
 - 본문에 '## 제목' 같은 섹션 머리표를 넣지 않는다. 일반 소제목은 '>' 인용구, 종목은 번호 소제목만.
@@ -10210,16 +10255,23 @@ def _normalize_tag_list(raw):
     return tags[:20]
 
 
+def _clean_title_list(raw, limit=TITLE_MAX):
+    """titles 배열을 문자열 목록으로 정리한다 (v1.0.28)."""
+    if isinstance(raw, str):
+        raw = [p for p in re.split(r"\n+", raw) if p.strip()]
+    out = []
+    for t in raw or []:
+        t = str(t).strip().strip('"').strip("'")
+        # 모델이 스스로 붙인 '제목:' 같은 머리말을 떼어 낸다
+        t = re.sub(r"^\s*(?:\[\s*)?(?:제목|title)\s*(?:\]\s*)?[:：\-–]\s*", "", t).strip()
+        if t and t not in out:
+            out.append(t)
+    return out[:limit]
+
+
 def _generation_from_object(obj):
     """정상 파싱된 JSON 객체를 결과 모양으로 정리한다."""
-    raw_titles = obj.get("titles") or obj.get("title") or []
-    if isinstance(raw_titles, str):
-        raw_titles = [p for p in re.split(r"\n+", raw_titles) if p.strip()]
-    titles = []
-    for t in raw_titles:
-        t = str(t).strip().strip('"').strip("'")
-        if t and t not in titles:
-            titles.append(t)
+    titles = _clean_title_list(obj.get("titles") or obj.get("title") or [])
     body = obj.get("body") or obj.get("content") or ""
     if isinstance(body, (list, tuple)):
         body = "\n\n".join(str(p).strip() for p in body if str(p).strip())
@@ -10599,6 +10651,9 @@ def build_generation_prompt(ctx, cfg=None):
     # v1.0.15) 반복 글리세·샘플 문장 복사·기사에 없는 수치를 출력 전에 스스로 지우게 한다
     review = [
         "[출력 전 점검 — 문장·수치]",
+        # v1.0.28) 모드별 제목 규칙·독자 궁금증 3단 구조를 마지막에 한 번 더 되짚는다
+        "- 제목을 다시 본다: 25자 안팎(최대 30자), 메인 키워드가 첫 20자 안. 일반 글은 사실형, 테마주 글은 숫자·반전·손실 회피 훅. 본문 근거 없는 과장은 지운다.",
+        "- 본문이 ① 왜 중요한가+핵심 답 → ② 구체 근거·종목·사례 → ③ 실전 판단 기준 순서로 이어지는지, 앞 절 내용을 다른 말로 반복하는 소제목이 없는지 확인한다.",
         "- '실측해서 공개하겠습니다'·'모두 공개하겠습니다'·'오늘 전부 공개하겠습니다'·'끝까지 읽어보시면' 같은 예고 문장이 하나라도 있으면 지우고 사실 문장으로 바꿉니다.",
         "- '하지만 많은 투자자가 ~ 손실을 봅니다'·'단순 뉴스만 보고 놓치는 ~' 같은 개론·반전 문단도 넣지 않는다.",
     ]
@@ -10652,7 +10707,8 @@ BLUEPRINT_SPEC = """[출력 형식]
   "note": "이 글의 배치를 이렇게 잡은 이유 한 줄"
 }
 - titles 는 정확히 3개. hook 은 "착각/반전"·"숫자/사례"·"실전 시선·롱테일" 세 가지를 하나씩 쓴다.
-- title 은 전부 '[메인 이슈/검색 키워드], [1년 내내 검색되는 세부키워드·질문]' 조합, 30자 안팎.
+- title 은 전부 '[메인 이슈/검색 키워드], [1년 내내 검색되는 세부키워드·질문]' 조합, **25자 안팎(최대 30자)**. 메인 키워드를 제목 첫 20자 안에 둔다.
+- 테마·관련주 글은 메인 키워드 뒤에 구체적 숫자·통념 반전·손실 회피 훅을 붙인다. 본문이 뒷받침하지 않는 과장으로 낚시하지 않는다.
 - structure 는 5~8칸. 표(table)·리스크(risk)는 반드시 넣고, FAQ(faq) 칸은 [하단 Q&A] 설정이 있을 때만 넣는다(기본은 넣지 않음).
   표·리스크를 어디에 둘지는 주제 성격에 맞춰 매번 다르게 정한다.
   (정책·제도 이슈면 표를 앞에, 종목·테마면 이야기로 시작해 표를 중간에, 기준 정리 글이면 표를 기준 설명 뒤에)
@@ -10676,7 +10732,8 @@ THEME_BLUEPRINT_SPEC = """[출력 형식]
   "note": "이 주제에서 강조할 한 줄"
 }
 - titles 는 정확히 3개. hook 은 "착각/반전"·"숫자/사례"·"실전 시선·롱테일" 세 가지를 하나씩 쓴다.
-- title 은 전부 '[메인 이슈/검색 키워드], [1년 내내 검색되는 세부키워드·질문]' 조합, 30자 안팎.
+- title 은 전부 '[메인 이슈/검색 키워드], [1년 내내 검색되는 세부키워드·질문]' 조합, **25자 안팎(최대 30자)**. 메인 키워드를 제목 첫 20자 안에 둔다.
+- 테마·관련주 글은 메인 키워드 뒤에 구체적 숫자·통념 반전·손실 회피 훅을 붙인다. 본문이 뒷받침하지 않는 과장으로 낚시하지 않는다.
 - story 는 2~3개. 근형님이 직접 채울 '전업투자자 실전 경험'을 어디에 넣으면 다른 블로그와 달라지는지만 제안한다.
 - structure 는 보내지 않는다. 글 구조는 앱이 3단(도입: 오늘 뉴스 핵심 3~4줄 → 비교표 없이 전 종목 번호 소제목 → 마무리·고정 엔딩 → 맨 하단 3대 칼럼 박스)으로 정한다."""
 
@@ -10697,6 +10754,7 @@ GENERAL_BLUEPRINT_SPEC = """[출력 형식]
   "note": "이 칼럼의 논지를 한 줄로"
 }
 - titles 는 정확히 3개. hook 은 "착각/반전"·"숫자/사례"·"실전 시선·롱테일" 세 가지를 하나씩 쓴다.
+- title 은 담백한 사실형으로 25자 안팎(최대 30자), 메인 키워드를 첫 20자 안에 둔다. 선정적 표현 없이 기준·비교·전망으로 끝낸다.
 - structure 는 4~7칸. `도입부 → 문제·맥락 → 기준·해석 → 숫자 예시 → 리스크·반대 시각 → (필요시 전업투자자 기준) → 마무리·고정 엔딩` 중 주제에 맞게 고른다.
 - **밸류체인 표·종목별 개별 풀이 칸을 넣지 않는다.** 표는 주제상 꼭 필요할 때만 3행 이내 1개.
 - 모든 문장은 한국어, 각 항목 40자 안팎으로 짧게."""
@@ -12168,6 +12226,217 @@ def leaked_uncertain_numbers(body, memo, news_text=""):
     return out
 
 
+# ---------------------------------------------------------------------------
+# v1.0.28) 발행 전 로컬 점검 — AI·네트워크 호출 0회, 파이썬만으로 본다
+#   @nal._.aram 블로그 방식에서 가져온 세 가지:
+#   ① 제목 30자 초과·메인 키워드 뒤배치 ② 같은 어미 3문장 연속 ③ 180자 넘는 모바일 긴 문단
+# ---------------------------------------------------------------------------
+PREPUBLISH_TITLE_MAX = 30
+PREPUBLISH_TITLE_RECOMMEND = 25
+PREPUBLISH_KEYWORD_WINDOW = 20
+PREPUBLISH_PARAGRAPH_MAX = 180
+PREPUBLISH_ENDING_RUN = 3
+PREPUBLISH_ENDINGS = (
+    "거든요", "더라고요", "잖아요", "이에요", "습니다", "입니다", "ㅂ니다",
+    "니다", "해요", "어요", "아요", "예요", "네요", "까요", "죠", "다", "요",
+)
+# 소제목·표·사진 자리·면책·링크 줄은 문장·문단 검사에서 뺀다
+PREPUBLISH_SKIP_LINE = ("|", ">", "#", "[", "※", "---", "===", "<")
+
+
+def prepublish_title_length(title):
+    """제목 길이 — 공백은 한 칸으로 합쳐 센다."""
+    return len(re.sub(r"\s+", " ", str(title or "")).strip())
+
+
+def prepublish_sentences(body):
+    """본문에서 문장만 순서대로 뽑는다 (소제목·표·자리 표시 제외)."""
+    out = []
+    for raw in normalize_newlines(str(body or "")).split("\n"):
+        line = raw.strip()
+        if not line or line.startswith(PREPUBLISH_SKIP_LINE):
+            continue
+        for part in re.split(r"(?<=[.!?。？！])\s+", line):
+            part = part.strip()
+            if part:
+                out.append(part)
+    return out
+
+
+def prepublish_ending(sentence):
+    """문장 끝맺음 — 따옴표·마침표를 떼고 마지막 어미만 돌려준다."""
+    text = re.sub(r"[\s\"'”’」』\)\]\}]+$", "", str(sentence or "").strip())
+    text = text.rstrip(".!?。？！…~-")
+    if not text:
+        return ""
+    for ending in PREPUBLISH_ENDINGS:
+        if text.endswith(ending):
+            return ending
+    return ""
+
+
+def prepublish_ending_runs(body):
+    """같은 어미로 끝난 문장이 3개 이상 연속된 곳을 찾는다."""
+    seq = [(prepublish_ending(s), s) for s in prepublish_sentences(body)]
+    runs = []
+    i = 0
+    while i < len(seq):
+        ending, _sentence = seq[i]
+        j = i + 1
+        if ending:
+            while j < len(seq) and seq[j][0] == ending:
+                j += 1
+        count = j - i
+        if ending and count >= PREPUBLISH_ENDING_RUN:
+            runs.append(
+                {
+                    "ending": ending,
+                    "count": count,
+                    "first": seq[i][1],
+                    "last": seq[j - 1][1],
+                }
+            )
+        i = j if j > i else i + 1
+    return runs
+
+
+def prepublish_long_paragraphs(body, limit=PREPUBLISH_PARAGRAPH_MAX):
+    """빈 줄로 나눈 문단 중 limit 자를 넘는 것을 찾는다. 표·소제목 블록은 뺀다."""
+    blocks = []
+    buf = []
+    for raw in normalize_newlines(str(body or "")).split("\n"):
+        if raw.strip():
+            buf.append(raw.strip())
+        elif buf:
+            blocks.append(buf)
+            buf = []
+    if buf:
+        blocks.append(buf)
+    out = []
+    for block in blocks:
+        lines = [ln for ln in block if not ln.startswith(PREPUBLISH_SKIP_LINE)]
+        if not lines:
+            continue
+        text = " ".join(lines)
+        # 내부 링크 URL만 있는 줄은 문단으로 보지 않는다
+        if re.fullmatch(r"(?:https?://\S+\s*)+", text):
+            continue
+        chars = len(text)
+        if chars > limit:
+            out.append({"chars": chars, "text": _short(text, 60)})
+    return out
+
+
+def prepublish_keyword_head_ok(title, keyword, window=PREPUBLISH_KEYWORD_WINDOW):
+    """메인 키워드가 제목 첫 window(20)자 안에 있는지 — 띄어쓰기·대소문자는 무시한다."""
+    key = re.sub(r"\s+", "", str(keyword or "")).lower()
+    if not key:
+        return True, ""
+    head = re.sub(r"\s+", "", str(title or ""))[:window].lower()
+    return key in head, head
+
+
+def prepublish_check(title="", body="", keyword=""):
+    """발행 전 로컬 점검 — 제목 길이·키워드 앞배치·같은 어미 반복·모바일 긴 문단.
+
+    v1.0.28) AI·네트워크를 전혀 쓰지 않는다. `/api/generate` 가 원고 직후에 부르고,
+             화면은 본문을 고칠 때마다 `POST /api/prepublish` 로 다시 부른다.
+    """
+    title = str(title or "").strip()
+    body_text = normalize_newlines(str(body or ""))
+    items = []
+    title_len = prepublish_title_length(title)
+
+    if title:
+        ok = title_len <= PREPUBLISH_TITLE_MAX
+        if ok:
+            detail = "%d자 (권장 %d자 이내)" % (title_len, PREPUBLISH_TITLE_RECOMMEND)
+        else:
+            detail = "%d자 — %d자를 넘으면 모바일 검색에서 뒤가 잘립니다 (%d자 안팎 권장)" % (
+                title_len,
+                PREPUBLISH_TITLE_MAX,
+                PREPUBLISH_TITLE_RECOMMEND,
+            )
+        items.append({"key": "title_length", "label": "제목 길이", "ok": ok, "detail": detail, "chars": title_len})
+
+    keyword = str(keyword or "").strip()
+    if title and keyword:
+        ok, head = prepublish_keyword_head_ok(title, keyword)
+        if ok:
+            detail = "'%s'가 첫 %d자 안에 있음" % (keyword, PREPUBLISH_KEYWORD_WINDOW)
+        else:
+            detail = "'%s'가 첫 %d자에 없습니다 — 지금 앞부분: '%s'" % (
+                keyword,
+                PREPUBLISH_KEYWORD_WINDOW,
+                head,
+            )
+        items.append(
+            {
+                "key": "keyword_front",
+                "label": "메인 키워드 앞배치",
+                "ok": ok,
+                "detail": detail,
+            }
+        )
+
+    if body_text.strip():
+        runs = prepublish_ending_runs(body_text)
+        if not runs:
+            detail = "같은 어미 3문장 연속 없음"
+        else:
+            first = runs[0]
+            detail = "'~%s'로 끝난 문장 %d개 연속 — %s…" % (
+                first["ending"],
+                first["count"],
+                _short(first["first"], 30),
+            )
+            if len(runs) > 1:
+                detail += " 외 %d곳" % (len(runs) - 1)
+        items.append(
+            {
+                "key": "ending_repeat",
+                "label": "같은 어미 연속 반복",
+                "ok": not runs,
+                "detail": detail,
+                "count": len(runs),
+            }
+        )
+
+        longs = prepublish_long_paragraphs(body_text)
+        if not longs:
+            detail = "%d자 넘는 문단 없음" % PREPUBLISH_PARAGRAPH_MAX
+        else:
+            detail = "%d자 넘는 문단 %d곳 — %s…" % (
+                PREPUBLISH_PARAGRAPH_MAX,
+                len(longs),
+                longs[0]["text"],
+            )
+        items.append(
+            {
+                "key": "long_paragraph",
+                "label": "모바일 긴 문단",
+                "ok": not longs,
+                "detail": detail,
+                "count": len(longs),
+            }
+        )
+
+    warnings = ["%s: %s" % (item["label"], item["detail"]) for item in items if not item["ok"]]
+    return {
+        "ok": not warnings,
+        "empty": not title and not body_text.strip(),
+        "title_len": title_len,
+        "title_max": PREPUBLISH_TITLE_MAX,
+        "title_recommend": PREPUBLISH_TITLE_RECOMMEND,
+        "keyword_window": PREPUBLISH_KEYWORD_WINDOW,
+        "paragraph_max": PREPUBLISH_PARAGRAPH_MAX,
+        "items": items,
+        "warnings": warnings,
+        "checked": {"title": bool(title), "body": bool(body_text.strip())},
+        "ai_calls": 0,
+    }
+
+
 def build_homeplate_checklist(body, title="", tags=None, links=None, stock_quotes=None, faq="none", memo="", styles=None, news_text="", mode=None, pinned=None):
     """발행 전 자동 점검 — 첫 3줄 훅·`>` 소제목·사진 자리·내부 링크·고정 엔딩·면책 문구.
 
@@ -13003,6 +13272,12 @@ def api_generate(body):
                 mode=mode,
                 pinned=cfg.get("pinned_links"),
             )
+    # v1.0.28) 발행 전 로컬 점검 — AI 0회, 최종 본문·대표 검색 제목 기준
+    parsed["prepublish"] = prepublish_check(
+        (parsed.get("titles") or [""])[0],
+        parsed.get("body") or "",
+        keyword=keyword,
+    )
     return parsed
 
 
@@ -14654,6 +14929,16 @@ class StudioHandler(BaseHTTPRequestHandler):
                         # v1.0.19) 모드별 점검 (테마: 표·전 종목·3대 박스 / 일반: 표·종목 없이)
                         mode=body.get("mode"),
                         pinned=body.get("pinnedLinks") or body.get("pinned_links") or get_config().get("pinned_links"),
+                    )
+                )
+            if route == "/api/prepublish":
+                # v1.0.28) 발행 전 로컬 점검 — AI·네트워크 0회.
+                # 화면이 본문을 고칠 때마다 불러 통과/고칠 것을 바로 보여준다.
+                return self._json(
+                    prepublish_check(
+                        body.get("title") or "",
+                        body.get("body") or "",
+                        keyword=body.get("keyword") or "",
                     )
                 )
             if route == "/api/save-md":
