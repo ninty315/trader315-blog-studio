@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Trader315 Blog Studio v1.0.29
+Trader315 Blog Studio v1.0.30
 ===========================
 네이버 블로그(blog.naver.com/trader315) 전용 로컬 원고 스튜디오.
 
@@ -282,6 +282,13 @@ Trader315 Blog Studio v1.0.29
      Groq 입력 토큰을 줄였습니다. 같은 요약 2~3줄을 1단계 화면에도 보여줍니다.
    - 예시 문구에 박혀 있던 '로봇·로보티즈·휴림로봇'을 [주제]·[종목명] 자리 표시자로 바꿔,
      작은 모델이 무관한 글에 '로봇'을 흘리지 않게 했습니다.
+40) 추천 키워드가 2글자 조각을 고르던 문제 (v1.0.30) : '워런버핏 별세' 를 분석하면 '워런' 이 추천되던
+   것을 고쳤습니다. AI·네트워크 추가 호출 0회(파이썬 계산만 바뀜).
+   - 원 키워드·주제어가 3글자 이상인데 후보가 1~2글자면 조각으로 보고 후보에서 뺍니다
+     (`_keyword_is_fragment`). 주제어 한 낱말보다 짧은 한 낱말('워런' ⊂ '워런버핏')도 뺍니다.
+   - 입력한 키워드와 같거나 주제어만 붙인 말은 세부 키워드로 고르지 않고, 그런 행밖에 없으면
+     조각 대신 **입력한 키워드를 그대로** 돌려줍니다(fallback).
+   - 두 낱말 이상이거나 입력한 키워드보다 긴 롱테일만 후보로 남기고, 점수가 같으면 긴 쪽을 고릅니다.
 """
 
 from __future__ import annotations
@@ -310,7 +317,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Trader315 Blog Studio"
-VERSION = "1.0.29"
+VERSION = "1.0.30"
 DEFAULT_PORT = 8766
 KST = timezone(timedelta(hours=9))
 USER_AGENT = (
@@ -2447,22 +2454,45 @@ def _kw_volume_text(value):
         return "0"
 
 
+def _keyword_is_fragment(kw, kw_norm, ref_norm, topic_norms):
+    """주제어를 잘라낸 조각 키워드인지 — '워런버핏 별세' 의 '워런' (v1.0.30).
+
+    - 원 키워드·주제어가 3글자 이상인데 후보가 1~2글자면 조각으로 본다.
+    - 후보가 한 낱말인데 주제어 한 낱말보다 짧으면 그 주제어의 앞/뒤 조각이다.
+    """
+    if not kw_norm:
+        return True
+    if len(ref_norm) > 2 and len(kw_norm) <= 2:
+        return True
+    if len(str(kw or "").split()) == 1 and any(len(kw_norm) < len(n) for n in topic_norms):
+        return True
+    return False
+
+
 def recommend_keyword(rows, keyword, topics=None):
-    """검색량 표에서 **지금 바로 쓸 세부 키워드 1개**와 한 줄 이유를 고른다 (v1.0.29).
+    """검색량 표에서 **지금 바로 쓸 세부 키워드 1개**와 한 줄 이유를 고른다 (v1.0.30).
 
     고르는 순서(점수 합산):
     - 주제어를 품은 키워드만 (topics 가 있을 때)
+    - **조각 키워드 제외** — '워런버핏 별세' 에서 '워런' 같은 1~2글자 낱말,
+      주제어 한 낱말보다 짧은 한 낱말은 후보에서 뺀다(`_keyword_is_fragment`).
+    - **원 키워드·주제어만 붙인 말은 세부 키워드가 아니다** — 그런 행밖에 없으면
+      2글자 조각을 고르지 않고 **입력한 키워드를 그대로** 돌려준다(fallback).
     - 검색량이 500~10,000 인 세부 키워드에 가장 높은 점수 (0·너무 큰 검색량은 감점)
     - 경쟁률(낮음 > 중간 > 높음), 문서÷검색량 비율이 낮을수록 가산
-    - 원 키워드 자체보다 내용이 더해진 롱테일('지역화폐 사용처')에 가산,
-      세부 키워드가 있으면 원 키워드에는 감점
+    - 원 키워드 자체보다 내용이 더해진 롱테일('지역화폐 사용처')에 가산
     반환: {keyword, reason, volume, competition, docs, ratio, score, fallback}
     """
-    seed_norm = re.sub(r"\s+", "", str(keyword or "")).lower()
+    seed_raw = str(keyword or "").strip()
+    seed_norm = re.sub(r"\s+", "", seed_raw).lower()
+    topic_words = [str(t or "").strip() for t in (topics or keyword_topic_words(keyword))]
+    topic_norms = [re.sub(r"\s+", "", t).lower() for t in topic_words]
+    topic_norms = [t for t in topic_norms if t]
     # 주제어만 붙인 말('지역화폐 관련주' → '지역화폐')도 "원 키워드"로 본다 — 둘 다 세부 키워드는 아니다
-    topic_base = re.sub(r"\s+", "", "".join(topics or keyword_topic_words(keyword))).lower()
+    topic_base = "".join(topic_norms)
     ref_norm = topic_base or seed_norm
-    best, best_score = None, None
+    best, best_norm, best_score = None, "", None
+    looked = 0   # 검색량이 있는 행을 하나라도 봤는지 — 폴백 이유를 가르는 데 쓴다
     for raw in rows or []:
         row = dict(raw or {})
         kw = str(row.get("keyword") or "").strip()
@@ -2477,8 +2507,18 @@ def recommend_keyword(rows, keyword, topics=None):
         total = int(row.get("total") or 0)
         if not total or row.get("vol_unknown"):
             continue
+        looked += 1
         comp = str(row.get("competition") or "")
         ratio = row.get("ratio")
+        # v1.0.30) 2글자 조각('워런')·주제어를 잘라낸 낱말은 후보에서 뺀다
+        kw_norm = re.sub(r"\s+", "", kw).lower()
+        if _keyword_is_fragment(kw, kw_norm, ref_norm, topic_norms):
+            continue
+        if kw_norm in {seed_norm, topic_base} or kw_norm == ref_norm:
+            continue
+        # 세부 키워드다운 것만 — 원 키워드·주제어보다 길거나, 두 낱말 이상
+        if len(kw.split()) < 2 and len(kw_norm) <= len(ref_norm):
+            continue
 
         score = 0.0
         # 검색량 — 너무 작으면 안 보이고, 너무 크면 대형 블로그에 밀린다
@@ -2512,24 +2552,24 @@ def recommend_keyword(rows, keyword, topics=None):
         except (TypeError, ValueError):
             pass
         # 롱테일 — 원 키워드(입력한 말·주제어)보다 내용이 더해진 말
-        kw_norm = re.sub(r"\s+", "", kw).lower()
-        if kw_norm and kw_norm in {seed_norm, topic_base}:
-            score -= 1.2
-        else:
-            if kw_norm != ref_norm and len(kw_norm) > len(ref_norm):
-                score += 1.0
-            score += 0.2 * max(0, len(kw.split()) - 1)
+        if len(kw_norm) > len(ref_norm):
+            score += 1.0
+        score += 0.2 * max(0, len(kw.split()) - 1)
         # 주제어 뒤에 붙은 일반 꼬리말만 있는 키워드('지역화폐 관련주')는 조금 낮게
         if re.fullmatch(r".{2,}(관련주|테마주|대장주|수혜주|특징주|주가)", kw_norm):
             score -= 0.2
 
-        if best_score is None or score > best_score:
-            best, best_score = row, score
+        # 같은 점수면 더 긴(구체적인) 키워드를 고른다
+        if (best_score is None or score > best_score + 1e-9
+                or (abs(score - best_score) <= 1e-9 and len(kw_norm) > len(best_norm))):
+            best, best_norm, best_score = row, kw_norm, score
 
     if not best:
+        reason = ("입력한 키워드가 이미 가장 구체적이라 그대로 씁니다" if looked
+                  else "검색량 정보가 없어 입력한 키워드를 그대로 씁니다")
         return {
-            "keyword": str(keyword or "").strip(),
-            "reason": "검색량 정보가 없어 입력한 키워드를 그대로 씁니다",
+            "keyword": seed_raw,
+            "reason": reason,
             "score": 0.0,
             "fallback": True,
         }
