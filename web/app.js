@@ -1,4 +1,4 @@
-/* Trader315 Blog Studio v1.0.32 — UI */
+/* Trader315 Blog Studio v1.0.33 — UI */
 (function () {
   'use strict';
 
@@ -1918,25 +1918,112 @@
     }
   }
 
-  // Gemini 답(JSON 또는 ```json 코드블록)을 읽어 제목·본문·태그·썸네일로 나눈다
-  function parseGenerationReply(text) {
-    var raw = String(text || '').trim();
-    if (!raw) return null;
-    if (raw.charAt(0) !== '{') {
-      var fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
-      if (fence) raw = fence[1].trim();
-    }
-    if (raw.charAt(0) !== '{') return null;
+  // v1.0.33) 붙여넣은 Gemini 답을 읽는다.
+  //   Gemini 웹은 답을 ```json 코드블록에 담거나, "네, 작성했습니다!" 같은 인사말을 앞에 붙여 준다.
+  //   예전에는 맨 첫 글자가 `{` 일 때만 읽어서 그런 답이 통째로 본문에 들어가 버렸다.
+  //   이제는 ① 그대로 JSON ② 글 어디에 있든 ```json … ``` 블록 ③ 글에 섞인 { … } 객체 순으로 찾는다.
+  function _hasReplyBody(data) {
+    return !!(data && typeof data === 'object' && !(data instanceof Array) && String(data.body || data.content || '').trim());
+  }
+
+  function _parseJsonReply(text) {
+    var s = String(text || '').trim();
+    if (!s || s.charAt(0) !== '{') return null;
     try {
-      return JSON.parse(raw);
+      var data = JSON.parse(s);
+      return (data && typeof data === 'object' && !(data instanceof Array)) ? data : null;
     } catch (e) {
       return null;
     }
   }
 
+  // 글 속에서 첫 `{` 부터 짝이 맞는 `}` 까지를 잘라 JSON 으로 읽는다 (문자열 속 중괄호·이스케이프 고려)
+  function _findJsonReply(text) {
+    var s = String(text || '');
+    var start = s.indexOf('{');
+    var firstOk = null;
+    while (start >= 0) {
+      var depth = 0, inStr = false, esc = false, end = -1, i, ch;
+      for (i = start; i < s.length; i += 1) {
+        ch = s.charAt(i);
+        if (inStr) {
+          if (esc) esc = false;
+          else if (ch === '\\') esc = true;
+          else if (ch === '"') inStr = false;
+          continue;
+        }
+        if (ch === '"') { inStr = true; continue; }
+        if (ch === '{') depth += 1;
+        else if (ch === '}') {
+          depth -= 1;
+          if (depth === 0) { end = i; break; }
+        }
+      }
+      if (end > start) {
+        var data = _parseJsonReply(s.slice(start, end + 1));
+        if (_hasReplyBody(data)) return data;   // 본문이 있는 객체를 먼저 고른다
+        if (data && !firstOk) firstOk = data;
+      }
+      start = s.indexOf('{', start + 1);
+    }
+    return firstOk;
+  }
+
+  function parseGenerationReply(text) {
+    var raw = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+    if (!raw) return null;
+    var direct = _parseJsonReply(raw);
+    if (_hasReplyBody(direct)) return direct;
+    // ```json … ``` · ``` … ``` 블록 — 앞뒤 인사말이 붙어 있어도 찾는다 (여러 개면 본문이 있는 첫 블록)
+    var fenceRe = /```[a-zA-Z0-9_-]*[ \t]*\n?([\s\S]*?)```/g;
+    var fence = null, m;
+    while ((m = fenceRe.exec(raw)) !== null) {
+      var fromFence = _parseJsonReply(m[1].trim()) || _findJsonReply(m[1]);
+      if (_hasReplyBody(fromFence)) return fromFence;
+      if (fromFence && !fence) fence = fromFence;
+    }
+    return _findJsonReply(raw) || fence || direct || null;
+  }
+
+  // v1.0.33) JSON 이 아니라 마크다운으로 답한 경우 — `## 본문` 칸이 있는 구조면 제목·태그·본문으로 나눈다.
+  //   `## 본문` 이 없는 평범한 글은 건드리지 않는다(그냥 붙여넣고 [1초 복붙] 으로 서식을 입힌다).
+  function parseMarkdownReply(text) {
+    var raw = String(text || '').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '').trim();
+    if (!raw || raw.indexOf('##') < 0) return null;
+    var sec = { title: [], tags: [], category: [], body: [] };
+    var cur = null, bodyDeclared = false;
+    raw.split('\n').forEach(function (line) {
+      var m = line.match(/^\s{0,3}##\s*(.+?)\s*$/);
+      if (m) {
+        var label = m[1].replace(/^#+/, '').replace(/\*\*/g, '').trim();
+        if (/^(제목|글\s*제목|title)$/i.test(label)) cur = 'title';
+        else if (/^(태그|해시\s*태그|tags?|keywords?)$/i.test(label)) cur = 'tags';
+        else if (/^(카테고리|분류|category)$/i.test(label)) cur = 'category';
+        else if (/^(본문|내용|body|content|article)$/i.test(label)) { cur = 'body'; bodyDeclared = true; }
+        else if (cur === 'body') sec.body.push('> ' + label);
+        else cur = null;
+        return;
+      }
+      if (cur) sec[cur].push(line);
+    });
+    var body = sec.body.join('\n').trim();
+    if (!bodyDeclared || !body) return null;
+    var titles = sec.title.map(function (t) {
+      return String(t || '').replace(/^\s*(?:[-*•]|\d+[.)])?\s*/, '').replace(/^\*\*|\*\*$/g, '').trim();
+    }).filter(function (t) { return t; });
+    var tags = [];
+    sec.tags.join('\n').split(/[,\n#]+/).forEach(function (t) {
+      t = String(t || '').trim();
+      if (t) tags.push(t);
+    });
+    return { titles: titles, tags: tags, body: body };
+  }
+
   function applyGenerationReply(data) {
     if (!data || typeof data !== 'object') return false;
     var body = String(data.body || data.content || '');
+    // v1.0.33) 모델이 줄바꿈을 글자 그대로 `\n` 으로 줄 때 되살린다
+    if (body.indexOf('\\n') >= 0 && body.indexOf('\n') < 0) body = body.replace(/\\n/g, '\n');
     if (!body.trim()) return false;
     var titles = (data.titles || []).map(function (t) {
       if (!t) return '';
@@ -1956,6 +2043,55 @@
     return true;
   }
 
+  // v1.0.33) 테마 글 — 붙여넣은 본문에 📌 3대 칼럼 박스가 없으면 설정값 그대로 맨 하단에 붙인다
+  function pinnedBoxMarkdown() {
+    var pinned = (state.status && state.status.pinned_links) || {};
+    if (state.mode !== 'theme' || !pinned.enabled) return '';
+    var items = pinned.items || [];
+    if (!items.length) return '';
+    var out = ['> 📌 **' + (pinned.title || '') + '**', '>'];
+    items.forEach(function (it, i) {
+      var head = '> **' + (i + 1) + '. ' + (it.title || '') + '**';
+      if (it.desc) head += ' — ' + it.desc;
+      out.push(head);
+      out.push('> ' + (it.url || ''));
+      if (i < items.length - 1) out.push('>');
+    });
+    return out.join('\n');
+  }
+
+  function ensurePinnedBoxInBody() {
+    var box = pinnedBoxMarkdown();
+    if (!box) return false;
+    var field = $('bodyInput');
+    var body = (field && field.value) || '';
+    if (!body.trim() || body.indexOf('📌') >= 0) return false;
+    field.value = body.replace(/\s+$/, '') + '\n\n' + box + '\n';
+    updateBodyMeta();
+    saveDraft();
+    return true;
+  }
+
+  // 붙여넣은 글을 Gemini 답으로 읽어 칸을 나눈다. 읽지 못하면 false — 그대로 붙게 둔다.
+  function takeGenerationReply(text) {
+    var data = parseGenerationReply(text);
+    if (!data) data = parseMarkdownReply(text);
+    if (!data) return false;
+    if (!applyGenerationReply(data)) {
+      if (parseGenerationReply(text)) toast('붙여넣은 JSON 에서 본문(body)을 찾지 못했습니다.', 'bad');
+      return false;
+    }
+    var boxed = ensurePinnedBoxInBody();
+    var tagsInput = $('tagsInput');
+    $('genStatus').textContent = 'Gemini 답을 불러왔습니다 — 제목 ' + (state.titles || []).length +
+      '안 · 본문 ' + num(($('bodyInput').value || '').length) + '자 · 태그 ' +
+      (((tagsInput && tagsInput.value) || '').split(',').filter(function (t) { return t.trim(); }).length) + '개' +
+      (boxed ? ' · 하단 📌 박스 자동 삽입' : '');
+    toast('Gemini 답을 불러왔습니다. 발행 전 점검을 확인해 보세요.', 'good');
+    refreshChecklist();
+    return true;
+  }
+
   function bindPasteGenerationReply() {
     var field = $('bodyInput');
     if (!field) return;
@@ -1963,19 +2099,20 @@
       var clip = e.clipboardData || window.clipboardData;
       if (!clip) return;
       var text = clip.getData('text');
-      if (!text || text.replace(/^\s+/, '').charAt(0) !== '{') return;
-      var data = parseGenerationReply(text);
-      if (!data) return;
-      e.preventDefault();
-      if (!applyGenerationReply(data)) {
-        toast('붙여넣은 JSON 에서 본문(body)을 찾지 못했습니다.', 'bad');
-        return;
-      }
-      $('genStatus').textContent = 'Gemini 답을 불러왔습니다 — 제목 ' + (state.titles || []).length +
-        '안 · 본문 ' + num(($('bodyInput').value || '').length) + '자 · 태그 ' +
-        (($('tagsInput').value || '').split(',').filter(function (t) { return t.trim(); }).length) + '개';
-      toast('Gemini 답을 불러왔습니다. 발행 전 점검을 확인해 보세요.', 'good');
-      refreshChecklist();
+      if (!text || !String(text).trim()) return;
+      // 첫 글자가 `{` 인지 보지 않는다 — ```json 블록·인사말이 앞에 붙은 답도 읽는다 (v1.0.33)
+      if (!parseGenerationReply(text) && !parseMarkdownReply(text)) return;
+      // 본문(body)이 없어 나누지 못하면 그냥 붙게 둔다 (붙여넣은 글이 사라지면 안 된다)
+      if (takeGenerationReply(text) && e.preventDefault) e.preventDefault();
+    });
+    // v1.0.33) 마우스 오른쪽 [붙여넣기]·가운데 버튼처럼 paste 이벤트를 거치지 않는 경우의 예비 경로
+    field.addEventListener('input', function () {
+      var text = field.value || '';
+      var head = text.replace(/^\s+/, '');
+      if (text.length < 60) return;
+      if (head.charAt(0) !== '{' && head.indexOf('```') !== 0) return;
+      if (!parseGenerationReply(text)) return;
+      takeGenerationReply(text);
     });
   }
 
@@ -2770,7 +2907,8 @@
     var btn = $('btnCopy');
     setBusy(btn, true, '변환 중…');
     try {
-      var r = await api('/api/to-naver-html', { method: 'POST', body: { markdown: md } });
+      // v1.0.33) 글 모드도 보낸다 — 테마 글인데 📌 3대 칼럼 박스가 빠졌으면 서버가 맨 하단에 넣는다
+      var r = await api('/api/to-naver-html', { method: 'POST', body: { markdown: md, mode: state.mode } });
       if (!r.html) { toast('본문이 비어 있습니다.', 'bad'); return; }
       var ok = await copyRich(r.html, r.text);
       if (ok) toast('복사 완료 → 네이버 에디터 본문에서 Ctrl+V', 'good');
@@ -2801,7 +2939,7 @@
     var md = composeMarkdown();
     if (!md) { toast('원고가 비어 있습니다.', 'bad'); return; }
     try {
-      var r = await api('/api/to-naver-html', { method: 'POST', body: { markdown: md } });
+      var r = await api('/api/to-naver-html', { method: 'POST', body: { markdown: md, mode: state.mode } });
       var html = '';
       if (r.title) html += '<h3 class="pv-title">' + esc(r.title) + '</h3>';
       if (r.tags && r.tags.length) {

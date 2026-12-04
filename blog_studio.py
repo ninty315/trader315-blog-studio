@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Trader315 Blog Studio v1.0.32
+Trader315 Blog Studio v1.0.33
 ===========================
 네이버 블로그(blog.naver.com/trader315) 전용 로컬 원고 스튜디오.
 
@@ -344,7 +344,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Trader315 Blog Studio"
-VERSION = "1.0.32"
+VERSION = "1.0.33"
 DEFAULT_PORT = 8766
 KST = timezone(timedelta(hours=9))
 USER_AGENT = (
@@ -15900,8 +15900,16 @@ class StudioHandler(BaseHTTPRequestHandler):
                 md = body.get("markdown")
                 if not md and body.get("body"):
                     md = compose_markdown(body.get("title"), body.get("tags"), body.get("body"))
-                result = md_to_naver(str(md or ""))
-                return self._json(result)
+                md = str(md or "")
+                # v1.0.33) 테마 글인데 📌 3대 칼럼 박스가 빠졌으면 [1초 복붙] 시점에 서버가 맨 하단에 넣는다.
+                #  (Gemini 답을 그대로 붙인 본문처럼 박스가 없는 원고도 인용구·표 서식과 함께 들어가게)
+                if article_mode(body.get("mode")) == ARTICLE_MODE_THEME:
+                    pinned = get_config().get("pinned_links")
+                    md, _boxed = ensure_pinned_link_box(md, pinned)
+                    result = md_to_naver(md)
+                    result["pinned_box"] = bool(find_pinned_box(md, pinned)["ok"])
+                    return self._json(result)
+                return self._json(md_to_naver(md))
             if route == "/api/styles":
                 name = save_style(
                     body.get("name"),
