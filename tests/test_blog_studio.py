@@ -10563,6 +10563,20 @@ class TestRecommendKeywordV1029(unittest.TestCase):
         pick = bs.recommend_keyword(rows, "지역화폐 관련주", ["지역화폐"])
         self.assertEqual(pick["keyword"], "지역화폐 사용처")
 
+    def test_seed_and_topic_base_are_not_preferred(self):
+        rows = [
+            {"keyword": "지역화폐", "total": 3000, "competition": "낮음",
+             "docs": 3600, "ratio": 1.2, "tier": 1, "topic_hit": True},
+            {"keyword": "지역화폐 관련주", "total": 1200, "competition": "낮음",
+             "docs": 3600, "ratio": 3.0, "tier": 0, "topic_hit": True},
+            {"keyword": "지역화폐 사용처", "total": 900, "competition": "낮음",
+             "docs": 3600, "ratio": 4.0, "tier": 1, "topic_hit": True},
+        ]
+        pick = bs.recommend_keyword(rows, "지역화폐 관련주", ["지역화폐"])
+        # 입력한 말('지역화폐 관련주')과 주제어만 붙인 말('지역화폐')은 세부 키워드가 아니다
+        self.assertNotIn(pick["keyword"], ("지역화폐", "지역화폐 관련주"))
+        self.assertEqual(pick["keyword"], "지역화폐 사용처")
+
     def test_no_rows_falls_back_to_input_keyword(self):
         pick = bs.recommend_keyword([], "지역화폐 관련주", ["지역화폐"])
         self.assertTrue(pick["fallback"])

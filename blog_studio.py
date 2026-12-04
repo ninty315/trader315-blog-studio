@@ -2459,6 +2459,9 @@ def recommend_keyword(rows, keyword, topics=None):
     반환: {keyword, reason, volume, competition, docs, ratio, score, fallback}
     """
     seed_norm = re.sub(r"\s+", "", str(keyword or "")).lower()
+    # 주제어만 붙인 말('지역화폐 관련주' → '지역화폐')도 "원 키워드"로 본다 — 둘 다 세부 키워드는 아니다
+    topic_base = re.sub(r"\s+", "", "".join(topics or keyword_topic_words(keyword))).lower()
+    ref_norm = topic_base or seed_norm
     best, best_score = None, None
     for raw in rows or []:
         row = dict(raw or {})
@@ -2508,14 +2511,14 @@ def recommend_keyword(rows, keyword, topics=None):
                     score -= 0.8
         except (TypeError, ValueError):
             pass
-        # 롱테일 — 원 키워드보다 내용이 더해진 말
+        # 롱테일 — 원 키워드(입력한 말·주제어)보다 내용이 더해진 말
         kw_norm = re.sub(r"\s+", "", kw).lower()
-        if kw_norm != seed_norm:
-            if len(kw_norm) > len(seed_norm):
+        if kw_norm and kw_norm in {seed_norm, topic_base}:
+            score -= 1.2
+        else:
+            if kw_norm != ref_norm and len(kw_norm) > len(ref_norm):
                 score += 1.0
             score += 0.2 * max(0, len(kw.split()) - 1)
-        else:
-            score -= 1.2
         # 주제어 뒤에 붙은 일반 꼬리말만 있는 키워드('지역화폐 관련주')는 조금 낮게
         if re.fullmatch(r".{2,}(관련주|테마주|대장주|수혜주|특징주|주가)", kw_norm):
             score -= 0.2
