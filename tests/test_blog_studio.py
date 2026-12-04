@@ -941,7 +941,7 @@ class TestHttpApi(TempDataCase):
         status, data = self.json_call("/api/health")
         self.assertEqual(status, 200)
         self.assertEqual(data["version"], bs.VERSION)
-        self.assertEqual(data["version"], "1.0.30")
+        self.assertEqual(data["version"], "1.0.31")
 
     def test_static_app_js_serves_thumbnail_code(self):
         status, headers, raw = self.call("/app.js")
@@ -2341,7 +2341,7 @@ class TestUiAssets(unittest.TestCase):
     def test_version_matches(self):
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.30")
+        self.assertEqual(bs.VERSION, "1.0.31")
 
 
 # ---------------------------------------------------------------------------
@@ -2956,9 +2956,9 @@ class TestUiAssetsV105(unittest.TestCase):
         self.assertIn(".macro-grid", css)
         self.assertIn(".macro-card", css)
         self.assertIn(".macro-auto.on", css)
-        self.assertIn("v1.0.30", css)
+        self.assertIn("v1.0.31", css)
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.30", bat)
+        self.assertIn("v1.0.31", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("정책·거시 빅이슈 속보", readme)
@@ -3242,7 +3242,7 @@ class TestUiAssetsV106(unittest.TestCase):
     def test_version_label_is_current(self):
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.30")
+        self.assertEqual(bs.VERSION, "1.0.31")
 
 
 # ---------------------------------------------------------------------------
@@ -3319,12 +3319,12 @@ class TestUiAssetsV107(unittest.TestCase):
         self.assertIn(".thumb-canvas-grid", css)
         self.assertIn(".thumb-bg-drop", css)
         self.assertIn("aspect-ratio:1/1", css)
-        self.assertIn("v1.0.30", css)
+        self.assertIn("v1.0.31", css)
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.30")
+        self.assertEqual(bs.VERSION, "1.0.31")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.30", bat)
+        self.assertIn("v1.0.31", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("내 차트 배경 얹기", readme)
@@ -4078,7 +4078,7 @@ class TestLinkMapHttp(unittest.TestCase):
     def test_health_is_current_version(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.30")
+        self.assertEqual(data["version"], "1.0.31")
 
     def test_linkmap_get_and_status(self):
         status, data = self.call("/api/linkmap")
@@ -4145,9 +4145,9 @@ class TestUiAssetsV108(unittest.TestCase):
         css = self.read("style.css")
         for token in (".card.linkmap", ".lm-pbar", ".lm-card", ".lm-badge.orphan", ".lm-box"):
             self.assertIn(token, css)
-        self.assertIn("v1.0.30", css)
+        self.assertIn("v1.0.31", css)
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.30", bat)
+        self.assertIn("v1.0.31", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("내부 링크 지도", readme)
@@ -4596,7 +4596,7 @@ class TestFactApiV1010(unittest.TestCase):
     def test_health_is_1_0_10(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.30")
+        self.assertEqual(data["version"], "1.0.31")
 
     def test_verify_facts_endpoint(self):
         quote = fact_quote()
@@ -5675,13 +5675,13 @@ class TestReleaseV1014(unittest.TestCase):
     """v1.0.14) 버전 표기가 앱·화면·README·bat 에 모두 같게 박혔는지."""
 
     def test_version_is_bumped_everywhere(self):
-        self.assertEqual(bs.VERSION, "1.0.30")
+        self.assertEqual(bs.VERSION, "1.0.31")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.30", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.31", (ROOT / "web" / name).read_text(encoding="utf-8"))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.30", bat)
+        self.assertIn("v1.0.31", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.30", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
         self.assertIn("## 14. v1.0.16 변경 내용", readme)
         self.assertIn("## 15. v1.0.15 변경 내용", readme)
@@ -6194,10 +6194,10 @@ class TestUiAssetsV1014(unittest.TestCase):
         esprima.parseScript(self.read("app.js"))
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.30")
-        self.assertIn("v1.0.30", self.read("index.html"))
-        self.assertIn("v1.0.30", self.read("app.js"))
-        self.assertIn("v1.0.30", self.read("style.css"))
+        self.assertEqual(bs.VERSION, "1.0.31")
+        self.assertIn("v1.0.31", self.read("index.html"))
+        self.assertIn("v1.0.31", self.read("app.js"))
+        self.assertIn("v1.0.31", self.read("style.css"))
 
 
 # ---------------------------------------------------------------------------
@@ -7334,13 +7334,13 @@ class TestPolishUiV1016(unittest.TestCase):
         self.assertIn("renderChecklist(r.checklist", js)
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.30")
+        self.assertEqual(bs.VERSION, "1.0.31")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.30", self.read(name))
+            self.assertIn("v1.0.31", self.read(name))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.30", bat)
+        self.assertIn("v1.0.31", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.30", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
 
 
@@ -7859,11 +7859,11 @@ class TestNumberedNaverHtmlV1017(unittest.TestCase):
 
 class TestReleaseV1017(unittest.TestCase):
     def test_version_is_1_0_17(self):
-        self.assertEqual(bs.VERSION, "1.0.30")
+        self.assertEqual(bs.VERSION, "1.0.31")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.30", bat)
+        self.assertIn("v1.0.31", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.30", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
 
     def test_readme_keeps_old_changelog(self):
@@ -8700,7 +8700,7 @@ class TestUiModeWiringV1019(unittest.TestCase):
         html = self.read("index.html")
         for needle in ('id="modeTheme"', 'id="modeGeneral"', 'data-mode="theme"', 'data-mode="general"',
                        'id="modeGuide"', 'id="modeFormat"', 'id="migrateBar"', "🔥 테마·관련주 글",
-                       "📝 일반 경제·투자 글", "v1.0.30"):
+                       "📝 일반 경제·투자 글", "v1.0.31"):
             self.assertIn(needle, html)
 
     def test_app_js_wires_mode_and_pinned_editor(self):
@@ -8713,7 +8713,7 @@ class TestUiModeWiringV1019(unittest.TestCase):
 
     def test_css_has_mode_styles(self):
         css = self.read("style.css")
-        for rule in (".mode-switch", ".mode-btn.on", ".mode-guide", ".notice.migrate", "v1.0.30"):
+        for rule in (".mode-switch", ".mode-btn.on", ".mode-guide", ".notice.migrate", "v1.0.31"):
             self.assertIn(rule, css)
 
 
@@ -8729,7 +8729,7 @@ def _strip_hrefs(html):
 
 class TestReleaseV1020(unittest.TestCase):
     def test_version_is_1_0_20(self):
-        self.assertEqual(bs.VERSION, "1.0.30")
+        self.assertEqual(bs.VERSION, "1.0.31")
 
     def test_pinned_box_is_one_cell_table(self):
         html = bs.md_to_naver(bs.compose_markdown("제목", [], _theme_body(with_box=True)))["html"]
@@ -8896,7 +8896,7 @@ class TestPinnedBoxHttpV1020(unittest.TestCase):
     def test_health_reports_1_0_20(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.30")
+        self.assertEqual(data["version"], "1.0.31")
 
     def test_to_naver_html_renders_pinned_table(self):
         markdown = bs.compose_markdown("핵융합 관련주", [], _theme_body(with_box=True))
@@ -8920,12 +8920,12 @@ class TestReleaseV1021(TempDataCase):
     def test_version_everywhere(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8")
-        self.assertEqual(bs.VERSION, "1.0.30")
-        self.assertIn("# Trader315 Blog Studio v1.0.30", readme)
+        self.assertEqual(bs.VERSION, "1.0.31")
+        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
         self.assertIn("## 9. v1.0.21 변경 내용", readme)
-        self.assertIn("v1.0.30", bat)
+        self.assertIn("v1.0.31", bat)
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.30", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.31", (ROOT / "web" / name).read_text(encoding="utf-8"))
 
     def test_env_example_num_grounding_by_default(self):
         example = (ROOT / ".env.example").read_text(encoding="utf-8")
@@ -8999,15 +8999,15 @@ class TestReleaseV1022(unittest.TestCase):
         return float(m.group(1))
 
     def test_version_everywhere(self):
-        self.assertEqual(bs.VERSION, "1.0.30")
+        self.assertEqual(bs.VERSION, "1.0.31")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.30", self.read(name))
+            self.assertIn("v1.0.31", self.read(name))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.30", bat)
+        self.assertIn("v1.0.31", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.30", readme)
-        self.assertIn("## 8-1. v1.0.29 변경 내용", readme)
-        self.assertIn("## 8-8. v1.0.22 변경 내용", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
+        self.assertIn("## 8-2. v1.0.29 변경 내용", readme)
+        self.assertIn("## 8-9. v1.0.22 변경 내용", readme)
         self.assertIn("## 9. v1.0.21 변경 내용", readme)
 
     def test_export_font_sizes_are_mobile_readable(self):
@@ -9468,20 +9468,20 @@ class TestReleaseV1023(unittest.TestCase):
         return (ROOT / name).read_text(encoding="utf-8")
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.30")
-        self.assertEqual(self.read("VERSION").strip(), "1.0.30")
-        self.assertEqual(au.local_version(ROOT), "1.0.30")
+        self.assertEqual(bs.VERSION, "1.0.31")
+        self.assertEqual(self.read("VERSION").strip(), "1.0.31")
+        self.assertEqual(au.local_version(ROOT), "1.0.31")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.30", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.31", (ROOT / "web" / name).read_text(encoding="utf-8"))
         bat = self.read("start_blog_studio.bat")
-        self.assertIn("v1.0.30", bat)
+        self.assertIn("v1.0.31", bat)
         readme = self.read("README.md")
-        self.assertIn("# Trader315 Blog Studio v1.0.30", readme)
-        self.assertIn("## 8. v1.0.30 변경 내용", readme)
-        self.assertIn("## 8-1. v1.0.29 변경 내용", readme)
-        self.assertIn("## 8-6. v1.0.24 변경 내용", readme)
-        self.assertIn("## 8-7. v1.0.23 변경 내용", readme)
-        self.assertIn("## 8-8. v1.0.22 변경 내용", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
+        self.assertIn("## 8. v1.0.31 변경 내용", readme)
+        self.assertIn("## 8-2. v1.0.29 변경 내용", readme)
+        self.assertIn("## 8-7. v1.0.24 변경 내용", readme)
+        self.assertIn("## 8-8. v1.0.23 변경 내용", readme)
+        self.assertIn("## 8-9. v1.0.22 변경 내용", readme)
         self.assertIn("Trader315_블로그_스튜디오.bat", readme)
 
     def test_gitignore_blocks_secrets(self):
@@ -9494,7 +9494,7 @@ class TestReleaseV1023(unittest.TestCase):
     def test_health_reports_new_version(self):
         self.assertEqual(bs.APP_NAME, "Trader315 Blog Studio")
         body = json.dumps({"ok": True, "app": bs.APP_NAME, "version": bs.VERSION})
-        self.assertIn('"version": "1.0.30"', body)
+        self.assertIn('"version": "1.0.31"', body)
 
 
 # ---------------------------------------------------------------------------
@@ -9552,7 +9552,7 @@ class TestBatLineEndingsV1025(unittest.TestCase):
         # 업데이트 실패로 스튜디오 실행이 끊기면 안 된다
         between = text[text.index("python auto_update.py"):text.index("python blog_studio.py")]
         self.assertNotIn("exit /b", between)
-        self.assertIn("v1.0.30", text)
+        self.assertIn("v1.0.31", text)
         self.assertIn("chcp 65001", text)
 
     def test_start_bat_still_has_python_check_and_error(self):
@@ -9675,7 +9675,13 @@ class TestGroqV1026(TempDataCase):
         body = seen["kwargs"]["data"]
         self.assertEqual(body["model"], "openai/gpt-oss-120b")
         self.assertEqual(body["messages"][0]["content"], "원고 써줘")
-        self.assertEqual(body["max_tokens"], bs.GROQ_MAX_OUTPUT_TOKENS)
+        # v1.0.31) 8,000 TPM 은 max_tokens 예약분까지 차감된다 — 남는 만큼만 예약한다
+        self.assertEqual(
+            body["max_tokens"], min(bs.GROQ_MAX_OUTPUT_TOKENS, bs.groq_prompt_room("원고 써줘"))
+        )
+        self.assertLessEqual(
+            body["max_tokens"] + bs.groq_prompt_tokens("원고 써줘"), bs.GROQ_TPM_LIMIT
+        )
         self.assertEqual(body["response_format"], {"type": "json_object"})
         self.assertFalse(body["stream"])
         self.assertEqual(meta["provider"], "groq")
@@ -9703,8 +9709,9 @@ class TestGroqV1026(TempDataCase):
 
         with mock.patch.object(bs, "http_json", side_effect=fake):
             self.assertEqual(bs.call_groq(cfg, "긴 원고"), '{"ok":true}')
-        self.assertEqual(payloads[0]["max_tokens"], bs.GROQ_MAX_OUTPUT_TOKENS)
-        self.assertEqual(payloads[1]["max_tokens"], bs.GROQ_MAX_OUTPUT_TOKENS // 2)
+        first = min(bs.GROQ_MAX_OUTPUT_TOKENS, bs.groq_prompt_room("긴 원고"))
+        self.assertEqual(payloads[0]["max_tokens"], first)
+        self.assertEqual(payloads[1]["max_tokens"], max(512, first // 2))
 
     def test_json_mode_rejection_is_retried_without_response_format(self):
         cfg = self._cfg(provider="groq")
@@ -10030,13 +10037,13 @@ class TestGroqV1026(TempDataCase):
 
     def test_release_version_and_docs(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertEqual(bs.VERSION, "1.0.30")
-        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.30")
+        self.assertEqual(bs.VERSION, "1.0.31")
+        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.31")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.30", (ROOT / "web" / name).read_text(encoding="utf-8"))
-        self.assertIn("v1.0.30", (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8"))
-        self.assertIn("# Trader315 Blog Studio v1.0.30", readme)
-        self.assertIn("## 8. v1.0.30 변경 내용", readme)
+            self.assertIn("v1.0.31", (ROOT / "web" / name).read_text(encoding="utf-8"))
+        self.assertIn("v1.0.31", (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8"))
+        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
+        self.assertIn("## 8. v1.0.31 변경 내용", readme)
         self.assertIn("Groq", readme)
         example = (ROOT / ".env.example").read_text(encoding="utf-8")
         self.assertIn("AI_PROVIDER=", example)
@@ -10220,14 +10227,14 @@ class TestGlobalDataWipeGuardV1027(TempDataCase):
 
     def test_release_version_and_docs(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertEqual(bs.VERSION, "1.0.30")
-        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.30")
+        self.assertEqual(bs.VERSION, "1.0.31")
+        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.31")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.30", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.31", (ROOT / "web" / name).read_text(encoding="utf-8"))
         for bat in ("start_blog_studio.bat", "Trader315_블로그_스튜디오.bat"):
-            self.assertIn("v1.0.30", (ROOT / bat).read_text(encoding="utf-8"))
-        self.assertIn("# Trader315 Blog Studio v1.0.30", readme)
-        self.assertIn("## 8. v1.0.30 변경 내용", readme)
+            self.assertIn("v1.0.31", (ROOT / bat).read_text(encoding="utf-8"))
+        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
+        self.assertIn("## 8. v1.0.31 변경 내용", readme)
         self.assertIn("~/.trader315", readme)
 
 
@@ -10759,3 +10766,332 @@ class TestUiAssetsV1029(unittest.TestCase):
         css = self.read("style.css")
         for rule in (".kwpick", ".kwpick-name", ".kwtable", ".kwanalysis", ".kwa-line", ".p-meta"):
             self.assertIn(rule, css)
+
+
+# ---------------------------------------------------------------------------
+# v1.0.31) Groq 8,000토큰 압축 · [📋 Gemini용 프롬프트 복사]
+# ---------------------------------------------------------------------------
+
+def _compact_quotes(count=8):
+    out = []
+    for i in range(count):
+        out.append(
+            bs.build_quote(
+                "00593%d" % i,
+                "삼성전자%d" % i,
+                "삼성전자%d" % i,
+                71200 + i * 100,
+                1.71,
+                425000000000000,
+                880000000000,
+                "CLOSE",
+                "2026-12-04T09:00:00+09:00",
+                "코스피",
+            )
+        )
+    return out
+
+
+def _compact_news(count=5):
+    return [
+        {
+            "title": "삼성전자 외국인 3거래일 연속 순매수, 반도체 수급 개선 신호 %d" % i,
+            "pub_text": "1시간 전",
+            "press": "한국경제",
+            "description": "외국인 투자자들이 삼성전자를 3거래일 연속 순매수하며 반도체 업종 전반에 온기가 돌고 있다. " * 3,
+        }
+        for i in range(count)
+    ]
+
+
+def _style_sample(i, chars=6000):
+    para = (
+        "오늘 장에서 반도체 쪽 수급이 눈에 띄었습니다. 외국인은 삼성전자를 사고 개인은 반대로 팔았죠. "
+        "저는 이 흐름을 거래대금 기준으로 봅니다. 오전 거래대금이 1조를 넘으면 그날은 눌림목 자리만 봤거든요. "
+        "스타일 %d번 글입니다. " % i
+    )
+    return (para * 200)[:chars]
+
+
+def _compact_ctx(styles=11, stocks=8, dna=False):
+    return {
+        "keyword": "반도체 관련주",
+        "subKeywords": ["삼성전자", "SK하이닉스"],
+        "posts": [],
+        "total": None,
+        "quotes": _compact_quotes(stocks),
+        "news": _compact_news(),
+        "memo": "증안펀드 10조는 거래대금 대비 적은 금액이다. 고수는 뉴스보다 차트 기준을 본다.",
+        "styles": [{"name": "내 글 %d호.md" % i, "text": _style_sample(i)} for i in range(1, styles + 1)],
+        "mode": "theme",
+        "styleDna": "1) 문장은 대개 ~거든요/~더라고요로 끝낸다.\n2) 한 문단은 2~4줄로 짧게 끊는다.",
+        "issueNews": {
+            "queries": ["증안펀드"],
+            "items": [{"title": "증안펀드 10조 조성", "description": "정부가 증안펀드 10조원을 조성한다고 발표했다."}],
+            "sources": ["연합뉴스"],
+        },
+    } if dna else {
+        "keyword": "반도체 관련주",
+        "subKeywords": ["삼성전자", "SK하이닉스"],
+        "quotes": _compact_quotes(stocks),
+        "news": _compact_news(),
+        "memo": "증안펀드 10조는 거래대금 대비 적은 금액이다. 고수는 뉴스보다 차트 기준을 본다.",
+        "styles": [{"name": "내 글 %d호.md" % i, "text": _style_sample(i)} for i in range(1, styles + 1)],
+        "mode": "theme",
+    }
+
+
+class TestGroqCompactV1031(TempDataCase):
+    """Groq 무료 8,000 TPM 안에서 원고 프롬프트를 압축해 429/413 없이 부른다."""
+
+    def test_compact_prompt_fits_tpm_and_leaves_output_room(self):
+        ctx = _compact_ctx(styles=11, stocks=8)
+        full = bs.build_generation_prompt(ctx)
+        prompt, info = bs.build_compact_generation_prompt(ctx)
+        # 11개(최대 3개 로드) 스타일 6,000자 + 종목 8개 + 뉴스 5건이면 전체본은 3만 자에 가깝다
+        self.assertGreater(len(full), 25000)
+        self.assertLessEqual(len(prompt), bs.GROQ_PROMPT_CHAR_BUDGET)
+        # 프롬프트 + 출력 예약 + 안전 여유가 8,000 TPM 안에 들어와야 한다
+        self.assertLessEqual(
+            bs.groq_prompt_tokens(prompt) + bs.GROQ_MIN_OUTPUT_TOKENS + bs.GROQ_TPM_SAFETY_TOKENS,
+            bs.GROQ_TPM_LIMIT,
+        )
+        room = bs.groq_prompt_room(prompt)
+        self.assertGreaterEqual(room, bs.GROQ_MIN_OUTPUT_TOKENS)
+        self.assertGreaterEqual(room, 1500)  # 원고 한 편을 쓸 출력 여유
+        self.assertEqual(info["chars"], len(prompt))
+        self.assertLess(info["tokens"], bs.GROQ_TPM_LIMIT)
+
+    def test_compact_keeps_memo_keyword_quotes_dna_and_rules(self):
+        ctx = _compact_ctx(styles=11, stocks=8, dna=True)
+        ctx["styleDna"] = "1) 문장은 대개 ~거든요/~더라고요로 끝낸다.\n2) 한 문단은 2~4줄로 짧게 끊는다."
+        prompt, _info = bs.build_compact_generation_prompt(ctx)
+        # 급소는 압축하지 않는다 — 메모·키워드·세부키워드·종목 수치·말투 DNA·출력 형식
+        self.assertIn(ctx["memo"], prompt)
+        self.assertIn("반도체 관련주", prompt)
+        self.assertIn("SK하이닉스", prompt)
+        for quote in ctx["quotes"][:8]:
+            self.assertIn(quote["name"], prompt)
+        self.assertIn("거래대금 8,800억", prompt)
+        self.assertIn("시총 425조", prompt)
+        self.assertIn("[내 말투 DNA", prompt)
+        self.assertIn("~거든요", prompt)
+        # 금지 문형·숫자 규칙·고정 엔딩·3대 칼럼 박스·출력 JSON 은 압축본에도 남는다
+        self.assertIn("실측해서 공개하겠습니다", prompt)
+        self.assertIn("지어내지", prompt)
+        self.assertIn("시장은 흔들려도", prompt)
+        self.assertIn("blog.naver.com/trader315", prompt)
+        self.assertIn('"titles"', prompt)
+        self.assertIn('"body"', prompt)
+
+    def test_compact_trims_style_samples_and_news(self):
+        ctx = _compact_ctx(styles=11, stocks=8)
+        prompt, info = bs.build_compact_generation_prompt(ctx)
+        self.assertLessEqual(info["styles"], 2)
+        self.assertLessEqual(prompt.count("--- 참고 글"), 2)
+        # 스타일 원문 6,000자가 통째로 들어가지 않는다
+        self.assertNotIn(_style_sample(1), prompt)
+        # 압축본 전용 지시(짧은 분량·본문 마지막)가 들어간다
+        self.assertIn(bs.GROQ_COMPACT_LENGTH_HINT, prompt)
+        self.assertIn("본문은 맨 마지막", prompt)
+
+    def test_full_prompt_has_no_compact_blocks(self):
+        ctx = _compact_ctx(styles=3, stocks=8, dna=False)
+        full = bs.build_generation_prompt(ctx)
+        self.assertNotIn(bs.GROQ_COMPACT_LENGTH_HINT, full)
+        self.assertIn(bs.STUDIO_RULES.splitlines()[0], full)
+        self.assertEqual(full.count("--- 참고 글"), 3)
+
+    def test_compact_output_spec_puts_body_last(self):
+        prompt, _info = bs.build_compact_generation_prompt(_compact_ctx(stocks=3))
+        spec = prompt[prompt.index(bs.GROQ_COMPACT_OUTPUT_SPEC):]
+        self.assertLess(spec.index('"titles"'), spec.index('"tags"'))
+        self.assertLess(spec.index('"tags"'), spec.index('"thumbs"'))
+        self.assertLess(spec.index('"thumbs"'), spec.index('"body"'))
+
+    def test_many_stocks_still_fit_budget(self):
+        prompt, info = bs.build_compact_generation_prompt(_compact_ctx(stocks=20))
+        self.assertLessEqual(len(prompt), bs.GROQ_PROMPT_CHAR_BUDGET)
+        self.assertGreaterEqual(bs.groq_prompt_room(prompt), bs.GROQ_MIN_OUTPUT_TOKENS)
+        for quote in _compact_quotes(20):
+            self.assertIn(quote["name"], prompt)
+
+    def test_general_mode_compact_prompt_fits(self):
+        ctx = _compact_ctx(stocks=3)
+        ctx["mode"] = "general"
+        prompt, _info = bs.build_compact_generation_prompt(ctx)
+        self.assertLessEqual(len(prompt), bs.GROQ_PROMPT_CHAR_BUDGET)
+        self.assertIn("서술형 칼럼", prompt)
+
+    def test_call_groq_sends_compact_prompt_within_budget(self):
+        payload = {"ai": {"provider": "groq"}, "groq": {"api_key": "gsk_TEST", "model": "openai/gpt-oss-120b"}}
+        bs.update_config(payload)
+        cfg = bs.get_config()
+        ctx = _compact_ctx(styles=11, stocks=8)
+        full = bs.build_generation_prompt(ctx, cfg)
+        compact, _info = bs.build_compact_generation_prompt(ctx, cfg)
+        sent = {}
+
+        def fake(url, **kwargs):
+            sent["body"] = json.loads(json.dumps(kwargs["data"]))
+            return groq_ok('{"body":"본문"}')
+
+        meta = {}
+        with mock.patch.object(bs, "http_json", side_effect=fake):
+            bs.call_ai(cfg, full, meta=meta, compact_prompt=compact)
+        body = sent["body"]
+        self.assertEqual(body["messages"][0]["content"], compact)
+        self.assertNotEqual(body["messages"][0]["content"], full)
+        # 예약한 출력 토큰까지 합쳐 8,000 을 넘지 않는다
+        self.assertLessEqual(body["max_tokens"] + bs.groq_prompt_tokens(compact), bs.GROQ_TPM_LIMIT)
+        self.assertLessEqual(body["max_tokens"], bs.groq_prompt_room(compact))
+        self.assertTrue(meta["prompt_compacted"])
+        self.assertEqual(meta["prompt_chars_sent"], len(compact))
+
+    def test_call_groq_without_compact_uses_full_prompt(self):
+        payload = {"ai": {"provider": "groq"}, "groq": {"api_key": "gsk_TEST", "model": "openai/gpt-oss-120b"}}
+        bs.update_config(payload)
+        cfg = bs.get_config()
+        sent = {}
+
+        def fake(url, **kwargs):
+            sent["body"] = json.loads(json.dumps(kwargs["data"]))
+            return groq_ok()
+
+        with mock.patch.object(bs, "http_json", side_effect=fake):
+            bs.call_ai(cfg, "짧은 프롬프트")
+        self.assertEqual(sent["body"]["messages"][0]["content"], "짧은 프롬프트")
+        self.assertLessEqual(sent["body"]["max_tokens"] + bs.groq_prompt_tokens("짧은 프롬프트"), bs.GROQ_TPM_LIMIT)
+
+    def test_oversized_prompt_is_trimmed_or_refused_clearly(self):
+        payload = {"ai": {"provider": "groq"}, "groq": {"api_key": "gsk_TEST", "model": "openai/gpt-oss-120b"}}
+        bs.update_config(payload)
+        cfg = bs.get_config()
+        huge = "가" * 40000
+        sent = {}
+
+        def fake(url, **kwargs):
+            sent["body"] = json.loads(json.dumps(kwargs["data"]))
+            return groq_ok()
+
+        with mock.patch.object(bs, "http_json", side_effect=fake):
+            bs.call_groq(cfg, huge)
+        content = sent["body"]["messages"][0]["content"]
+        self.assertLess(len(content), len(huge))
+        self.assertIn("한도에 맞춰 가운데 내용을 줄였습니다", content)
+        self.assertLessEqual(sent["body"]["max_tokens"] + bs.groq_prompt_tokens(content), bs.GROQ_TPM_LIMIT)
+
+    def test_fit_prompt_to_budget_keeps_head_and_tail(self):
+        text = "머리 지시문입니다. " * 100 + "가운데" * 3000 + "\n\n[출력 형식]\nJSON 하나만 출력한다."
+        out = bs.fit_prompt_to_budget(text, 2000)
+        self.assertLessEqual(len(out), 2000 + 40)
+        self.assertTrue(out.startswith("머리 지시문입니다."))
+        self.assertTrue(out.rstrip().endswith("JSON 하나만 출력한다."))
+
+    def test_shorten_text_cleanly_cuts_at_sentence_end(self):
+        text = "첫 문장입니다. " * 40
+        out = bs.shorten_text_cleanly(text, 100)
+        self.assertLessEqual(len(out), 102)
+        self.assertTrue(out.endswith("…"))
+        self.assertIn("다.", out)
+        self.assertEqual(bs.shorten_text_cleanly("짧다", 100), "짧다")
+
+
+class TestCopyPromptV1031(TempDataCase):
+    """[📋 Gemini용 프롬프트 복사] — AI 호출 0회로 전체 프롬프트를 돌려준다."""
+
+    def _body(self, **extra):
+        body = {
+            "keyword": "반도체 관련주",
+            "subKeywords": ["삼성전자"],
+            "quotes": _compact_quotes(3),
+            "news": _compact_news(2),
+            "memo": "증안펀드 10조는 거래대금 대비 적은 금액이다.",
+            "mode": "theme",
+            "issueNews": {"queries": ["증안펀드"], "items": [], "sources": []},
+        }
+        body.update(extra)
+        return body
+
+    def test_copy_prompt_returns_full_prompt_without_ai_call(self):
+        bs.save_style("내 글 1호.md", text=_style_sample(1, 1500))
+        body = self._body(styleNames=["내 글 1호.md"])
+        with mock.patch.object(bs, "call_ai", side_effect=AssertionError("AI 호출 금지")), \
+                mock.patch.object(bs, "call_groq", side_effect=AssertionError("Groq 호출 금지")), \
+                mock.patch.object(bs, "call_gemini", side_effect=AssertionError("Gemini 호출 금지")):
+            out = bs.api_copy_prompt(body)
+        self.assertTrue(out["ok"])
+        prompt = out["prompt"]
+        # 전체 프롬프트 그대로 + 붙여넣기 안내
+        full = bs.build_generation_prompt(bs.prepare_generation_context(body)["ctx"])
+        self.assertTrue(prompt.startswith(full))
+        self.assertIn(bs.PASTE_GUIDE_BLOCK, prompt)
+        # 스타일 참고·종목 시세·최신 뉴스·메모·출력 형식이 모두 들어 있다
+        self.assertIn("--- 참고 글 1", prompt)
+        self.assertIn(_style_sample(1, 800), prompt)  # 스타일 원문을 자르지 않는다
+        self.assertIn("[종목 수치", prompt)
+        self.assertIn("[최신 뉴스 팩트", prompt)
+        self.assertIn(body["memo"], prompt)
+        self.assertIn("[출력 형식]", prompt)
+        self.assertIn("썸네일", prompt)
+        self.assertNotIn(bs.GROQ_COMPACT_LENGTH_HINT, prompt)
+        self.assertEqual(out["chars"], len(prompt))
+        self.assertEqual(out["quote_count"], 3)
+        self.assertEqual(out["news_count"], 2)
+
+    def test_copy_prompt_includes_style_dna(self):
+        bs.update_config({"style": {"dna": "1) 문장은 대개 ~거든요/~더라고요로 끝낸다.\n2) 한 문단은 2~4줄로 끊는다."}})
+        out = bs.api_copy_prompt(self._body())
+        self.assertIn("[내 말투 DNA", out["prompt"])
+        self.assertIn("~거든요", out["prompt"])
+
+    def test_copy_prompt_needs_keyword(self):
+        with self.assertRaises(bs.ApiError) as ctx:
+            bs.api_copy_prompt({"keyword": ""})
+        self.assertIn("주제(키워드)", ctx.exception.message)
+
+    def test_copy_prompt_route_serves_http(self):
+        server, port = bs.build_server(0, tries=3)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            data = json.dumps(self._body(), ensure_ascii=False).encode("utf-8")
+            req = urllib.request.Request(
+                "http://127.0.0.1:%d/api/copy-prompt" % port,
+                data=data,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with mock.patch.object(bs, "call_ai", side_effect=AssertionError("AI 호출 금지")):
+                with urllib.request.urlopen(req, timeout=20) as resp:
+                    out = json.loads(resp.read().decode("utf-8"))
+            self.assertEqual(resp.status, 200)
+            self.assertTrue(out["ok"])
+            self.assertIn("[출력 형식]", out["prompt"])
+            self.assertGreater(out["chars"], 5000)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
+
+class TestUiAssetsV1031(unittest.TestCase):
+    def read(self, name):
+        return (ROOT / "web" / name).read_text(encoding="utf-8")
+
+    def test_copy_prompt_button_and_wiring(self):
+        html = self.read("index.html")
+        js = self.read("app.js")
+        css = self.read("style.css")
+        self.assertIn('id="btnCopyPrompt"', html)
+        self.assertIn("📋 Gemini용 프롬프트 복사", html)
+        self.assertIn('id="copyPromptStatus"', html)
+        self.assertLess(html.index('id="btnGenerate"'), html.index('id="btnCopyPrompt"'))
+        self.assertIn("function copyPrompt(", js)
+        self.assertIn("'/api/copy-prompt'", js)
+        self.assertIn("function generateBody(", js)
+        self.assertIn("function parseGenerationReply(", js)
+        self.assertIn("function applyGenerationReply(", js)
+        self.assertIn("복사 완료! Gemini 웹(@trader315-blog-writer)에 붙여넣고 결과를 본문 칸에 붙여넣으세요", js)
+        self.assertIn("btnCopyPrompt", html)
+        self.assertIn(".gen-actions", css)

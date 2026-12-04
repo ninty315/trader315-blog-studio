@@ -12,7 +12,7 @@
   <div class="brand">
     <span class="logo">T315</span>
     <div class="brand-text">
-      <h1>Trader315 Blog Studio <small>v1.0.30</small></h1>
+      <h1>Trader315 Blog Studio <small>v1.0.31</small></h1>
       <p>키워드 분석 → 내 스타일 학습 → 종목 수치 → AI 원고 → 썸네일 이미지 → 1초 복붙 → 내부 링크 지도</p>
     </div>
   </div>
@@ -370,6 +370,11 @@
       <div class="gen-summary" id="genSummary"></div>
       <button class="btn primary big" id="btnGenerate" type="button">AI 원고 생성</button>
       <p class="hint" id="genStatus">1~3단계를 채우고 누르면 제목 3안 + 본문 + 태그 15개 + 썸네일 문구 2안이 나옵니다.</p>
+      <!-- v1.0.31) Gemini 웹(@trader315-blog-writer)에 붙여넣을 전체 프롬프트 복사 — AI 호출 0회 -->
+      <div class="gen-actions">
+        <button class="btn big ghost" id="btnCopyPrompt" type="button">📋 Gemini용 프롬프트 복사</button>
+      </div>
+      <p class="hint" id="copyPromptStatus">Gemini 웹에서 쓰고 싶을 때: 이 버튼으로 전체 프롬프트를 복사해 @trader315-blog-writer 에 붙여넣고, 받은 JSON을 아래 본문 칸에 그대로 붙여넣으면 제목·본문·태그·썸네일이 자동으로 들어갑니다.</p>
     </section>
 
     <!-- 5. 결과 ------------------------------------------------------- -->

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Trader315 Blog Studio v1.0.30
+Trader315 Blog Studio v1.0.31
 ===========================
 네이버 블로그(blog.naver.com/trader315) 전용 로컬 원고 스튜디오.
 
@@ -289,6 +289,21 @@ Trader315 Blog Studio v1.0.30
    - 입력한 키워드와 같거나 주제어만 붙인 말은 세부 키워드로 고르지 않고, 그런 행밖에 없으면
      조각 대신 **입력한 키워드를 그대로** 돌려줍니다(fallback).
    - 두 낱말 이상이거나 입력한 키워드보다 긴 롱테일만 후보로 남기고, 점수가 같으면 긴 쪽을 고릅니다.
+41) Groq 8,000토큰 안전 압축 (v1.0.31) : Groq 무료 티어는 `프롬프트 + max_tokens 예약분` 을
+   한꺼번에 8,000토큰으로 계산하고, 넘으면 413/429 로 **즉시** 거절합니다.
+   스타일 3개(각 6,000자)·종목 8개·뉴스 5건이면 프롬프트만 약 2만 토큰이라 무조건 실패했습니다.
+   - Groq 로 부를 때만 `build_compact_generation_prompt()` 가 **압축본**(8,600자 ≈ 5,500토큰)을 만든다.
+     문체 샘플 1~2개(각 450~900자)·뉴스 설명 40~90자·상위 글 요약은 필요할 때만.
+   - 메모(내 생각)·키워드·종목 수치·말투 DNA·고정 엔딩·3대 칼럼 박스·출력 JSON 규칙은 그대로 넣는다.
+   - 출력은 **제목·태그·썸네일 먼저, 본문 맨 마지막** 순서로 받아 잘려도 핵심이 살아남는다.
+   - `call_groq()` 는 남는 토큰만큼만 `max_tokens` 를 예약하고(8,000 − 프롬프트 − 300),
+     그래도 넘치면 `fit_prompt_to_budget()` 이 머리·꼬리만 남긴다. Gemini API 는 전체 프롬프트 그대로.
+42) 📋 Gemini용 프롬프트 복사 (v1.0.31) : `POST /api/copy-prompt` 가 **AI 호출 0회**로
+   `/api/generate` 와 같은 재료(`prepare_generation_context`)·같은 함수(`build_generation_prompt`)로
+   **전체 프롬프트**를 만들어 돌려줍니다. 끝에 `[붙여넣기 안내]`(JSON 하나로만 답하기)를 붙입니다.
+   화면은 [AI 원고 생성] 아래 **[📋 Gemini용 프롬프트 복사]** 로 클립보드에 넣고,
+   Gemini 웹(@trader315-blog-writer)의 답(JSON 또는 ```json 코드블록)을 **본문 칸에 붙여넣으면**
+   제목·본문·태그·썸네일로 자동으로 나뉘어 들어갑니다.
 """
 
 from __future__ import annotations
@@ -317,7 +332,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Trader315 Blog Studio"
-VERSION = "1.0.30"
+VERSION = "1.0.31"
 DEFAULT_PORT = 8766
 KST = timezone(timedelta(hours=9))
 USER_AGENT = (
@@ -7186,7 +7201,7 @@ def stock_count_directive(quotes, table=True):
     )
 
 
-def stock_prompt_block(quotes, table=True):
+def stock_prompt_block(quotes, table=True, compact=False):
     if not quotes:
         return ""
     count = len(stock_name_list(quotes))
@@ -7195,6 +7210,29 @@ def stock_prompt_block(quotes, table=True):
         header = "[종목 수치 — 글 쓰는 시점 기준 · 전달된 종목 %d개]" % count
     quote_lines, uses_month = stock_quote_lines(quotes)
     lines = [header] + quote_lines
+    if compact:
+        # v1.0.31) Groq 압축본 — 긴 표 설명 대신 한 줄로 줄인다(종목 수치는 그대로 전부 넣는다)
+        if table:
+            tail = (
+                "※ 전달된 종목을 빠짐없이 표와 본문에 쓴다. 종목마다 시총·거래대금만 쓰고 현재가·등락률은 본문에 쓰지 않는다. "
+                "없는 값은 지어내지 않는다."
+            )
+        else:
+            tail = (
+                "※ 전달된 종목을 빠짐없이 하나씩 쓴다. 비교표 없이 `1. 종목명(코드)` 번호 소제목으로 종목마다 2~3줄씩 쓰고, "
+                "종목마다 시총·거래대금만 쓴다. 없는 값은 지어내지 않는다."
+            )
+        if uses_month:
+            tail += " 거래대금은 위 '최근 1개월 최대 거래대금'을 금액만 적는다."
+        lines.append(tail)
+        directive = stock_count_directive(quotes, table=table)
+        if directive:
+            lines.append(directive)
+            # 긴 분량 지시와 압축본의 짧은 분량 지시가 부딪히지 않게 한 줄 더 붙인다
+            lines.append(
+                "- 단, 이번 호출은 출력 한도가 짧아 위 목표 분량 대신 본문 2,000~2,800자로 쓰고 종목당 2~3줄로 줄인다."
+            )
+        return "\n".join(lines)
     if table:
         tail = (
             "※ 제공된 종목이 8개 이상이면 3~4개만 골라 쓰지 말고, 전달된 종목을 빠짐없이 성격/역할별(대장주·소부장·후발주 등)로 묶어 정리한다. "
@@ -9077,6 +9115,37 @@ GROQ_RATE_MESSAGE = (
     "[API 설정]에서 AI 엔진을 '자동'으로 두면 Gemini 로 먼저 시도합니다."
 )
 
+# ---------------------------------------------------------------------------
+# v1.0.31) Groq 8,000 TPM 안전 압축
+#
+#   Groq 무료 티어는 '분당 8,000토큰'을 **프롬프트 + max_tokens 예약분**으로 차감하고,
+#   한 요청이 8,000토큰을 넘으면 429/413 으로 **즉시** 거절합니다.
+#   (실측: prompt 20토큰 + max_tokens 8192 → 413 Requested 8271)
+#   그래서 원고 프롬프트를 예산 안으로 줄이고, 남은 예산만큼만 출력 토큰을 예약합니다.
+#
+#   · 한국어는 실측(o200k 기준) 1자 ≈ 0.645토큰 → 1토큰 ≈ 1.55자로 잡는다(보수적).
+#   · 예산: 8,000 − 안전 여유 300 − 프롬프트 = 출력 예약분.
+#   · 프롬프트는 8,600자(≈5,550토큰)를 목표로 줄이고, 출력에 2,000토큰 안팎을 남긴다.
+#     (Gemini API·[📋 Gemini용 프롬프트 복사]는 압축하지 않고 전체 프롬프트를 그대로 쓴다)
+# ---------------------------------------------------------------------------
+GROQ_TPM_LIMIT = 8000
+GROQ_TPM_SAFETY_TOKENS = 300
+GROQ_CHARS_PER_TOKEN = 1.55
+GROQ_PROMPT_CHAR_BUDGET = 8600
+GROQ_MIN_OUTPUT_TOKENS = 512
+GROQ_GENERATION_OUTPUT_CEILING = 4096
+
+# 압축 단계 — 위에서부터 시도해 예산 안에 들어오는 첫 단계를 쓴다.
+GROQ_COMPACT_ROUNDS = (
+    {"styles": 2, "style_chars": 900, "news_desc": 90, "news_count": 5, "competitor_chars": 700, "plan_detail": False},
+    {"styles": 2, "style_chars": 650, "news_desc": 70, "news_count": 5, "competitor_chars": 500, "plan_detail": False},
+    {"styles": 1, "style_chars": 700, "news_desc": 70, "news_count": 4, "competitor_chars": 450, "plan_detail": False},
+    {"styles": 1, "style_chars": 450, "news_desc": 50, "news_count": 3, "competitor_chars": 300, "plan_detail": False},
+    {"styles": 0, "style_chars": 0, "news_desc": 40, "news_count": 3, "competitor_chars": 0, "plan_detail": False},
+)
+GROQ_COMPACT_DEFAULTS = dict(GROQ_COMPACT_ROUNDS[0])
+
+
 # v1.0.12) 제목 후보를 3~5안까지 그대로 보여준다
 TITLE_MAX = 5
 
@@ -9364,11 +9433,12 @@ GROUNDING_RULE_BLOCK = """[근거 없는 팩트·숫자 생성 절대 금지 —
 - 확인되지 않은 숫자는 빼고, 확인된 기사 팩트로만 문장을 만든다. 이 원칙은 분량·재미·후킹보다 우선한다. 거짓 수치 하나보다 빈 문장이 낫다."""
 
 
-def style_reference_block(styles):
+def style_reference_block(styles, max_rows=3, max_chars=None):
     """내가 쓴 글 샘플 → 문체 참고용 블록(v1.0.15).
 
     샘플 문장을 그대로 복사해 매 글에 같은 문장이 반복되던 문제를 막기 위해,
     '문장 복사 엄금'을 먼저 못박고 말투·리듬만 참고하게 한다.
+    v1.0.31) Groq 압축본은 `max_rows`·`max_chars` 로 샘플 수·길이를 줄인다(기본은 예전 그대로).
     """
     rows = [s for s in (styles or []) if isinstance(s, dict) and str(s.get("text") or "").strip()]
     if not rows:
@@ -9379,8 +9449,12 @@ def style_reference_block(styles):
         "- 같은 소제목·같은 예시·같은 마무리 문장도 다시 쓰지 않는다. 이번 주제의 기사·수치·기준으로 새로 쓴다."
     )
     block.append("- 아래 글은 '어떤 말투로 쓰는지'만 보기 위한 자료다. 내용·사실·숫자의 근거가 아니다.")
-    for i, style in enumerate(rows[:3], 1):
-        block.append("--- 참고 글 %d (%s) ---\n%s" % (i, style.get("name") or "style", style.get("text") or ""))
+    limit = 0 if max_chars in (None, "") else int(max_chars)
+    for i, style in enumerate(rows[: max(0, int(max_rows or 0))], 1):
+        text = str(style.get("text") or "")
+        if limit > 0:
+            text = shorten_text_cleanly(text, limit)
+        block.append("--- 참고 글 %d (%s) ---\n%s" % (i, style.get("name") or "style", text))
     return "\n".join(block)
 
 
@@ -10068,6 +10142,67 @@ def groq_output_limit(model, max_tokens=None):
     return max(256, min(requested, cap, GROQ_MAX_OUTPUT_TOKENS))
 
 
+def groq_prompt_tokens(text):
+    """프롬프트가 차지하는 토큰 추정 (v1.0.31).
+
+    한국어 실측(o200k 기준 1자 ≈ 0.645토큰)보다 보수적으로 1토큰 ≈ 1.55자로 잡는다.
+    Groq 는 프롬프트 토큰과 max_tokens 예약분을 합쳐 8,000 을 넘으면 즉시 거절한다.
+    """
+    return int(len(str(text or "")) / GROQ_CHARS_PER_TOKEN) + 1
+
+
+def groq_prompt_room(prompt):
+    """이 프롬프트를 보낸 뒤 8,000 TPM 에서 출력에 쓸 수 있는 토큰."""
+    return GROQ_TPM_LIMIT - groq_prompt_tokens(prompt) - GROQ_TPM_SAFETY_TOKENS
+
+
+def shorten_text_cleanly(text, limit):
+    """글을 문장 경계에서 깔끔하게 자른다 (v1.0.31).
+
+    `limit` 자 안에서 마지막 문장부호(. ! ? 다. 요. 죠.)나 빈 줄 뒤에서 끊고 ` …` 를 붙인다.
+    문장부호가 없으면 낱말 경계(공백)에서 끊는다.
+    """
+    body = str(text or "")
+    limit = int(limit or 0)
+    if limit <= 0:
+        return ""
+    if len(body) <= limit:
+        return body
+    head = body[:limit]
+    cut = max(head.rfind(". "), head.rfind("다."), head.rfind("요."), head.rfind("죠."), head.rfind("\n"))
+    if cut < limit // 3:
+        cut = head.rfind(" ")
+    if cut < limit // 3:
+        cut = limit
+    return head[:cut].rstrip() + " …"
+
+
+def fit_prompt_to_budget(text, budget_chars, label=""):
+    """예산을 넘는 프롬프트를 머리·꼬리만 남기고 줄인다 (v1.0.31, 마지막 안전장치).
+
+    원고 프롬프트는 `build_compact_generation_prompt` 가 먼저 줄이므로, 여기까지 오는 것은
+    다듬기·DNA 추출 같은 다른 호출이다. 지시문(머리)과 출력 형식(꼬리)을 살리고 가운데를 줄인다.
+    """
+    body = str(text or "")
+    budget_chars = int(budget_chars or 0)
+    if budget_chars <= 0 or len(body) <= budget_chars:
+        return body
+    notice = "\n\n…(한도에 맞춰 가운데 내용을 줄였습니다%s)\n\n" % ((" — " + label) if label else "")
+    keep = max(0, budget_chars - len(notice))
+    head_len = int(keep * 0.55)
+    tail_len = keep - head_len
+    head = body[:head_len]
+    tail = body[-tail_len:] if tail_len > 0 else ""
+    # 문장·줄 경계에서 끊어 지시문이 어색하게 잘리지 않게 한다
+    head_cut = max(head.rfind("\n\n"), head.rfind(". "), head.rfind("\n"))
+    if head_cut > head_len // 2:
+        head = head[:head_cut]
+    tail_cut = tail.find("\n\n")
+    if 0 <= tail_cut < tail_len // 2:
+        tail = tail[tail_cut + 2:]
+    return head.rstrip() + notice + tail.lstrip()
+
+
 def groq_fallback_chain(cfg, model):
     """429·413 일 때 다음에 1회씩 시도할 Groq 모델 목록."""
     raw = str(((cfg or {}).get("groq") or {}).get("fallback_models") or "").strip()
@@ -10237,11 +10372,14 @@ def _groq_request(key, payload, timeout):
     )
 
 
-def call_groq(cfg, prompt, timeout=150, max_tokens=None, meta=None, temperature=None):
+def call_groq(cfg, prompt, timeout=150, max_tokens=None, meta=None, temperature=None, compact_prompt=None):
     """Groq 무료 API 로 원고/JSON 을 만든다 (v1.0.26).
 
     - 주 모델이 429(한도)·413(요청 큼)·5xx·모델 종료면 같은 모델을 다시 부르지 않고
       예비 모델(openai/gpt-oss-20b → qwen/qwen3.8-27b)로 1회씩 넘어간다.
+    - v1.0.31) 무료 티어는 '프롬프트 + max_tokens 예약분'을 합쳐 8,000토큰을 넘으면 즉시 거절한다.
+      그래서 ① 원고는 압축 프롬프트(`compact_prompt`)로 부르고, ② 남는 토큰만큼만 출력을 예약한다
+      (`groq_prompt_room`). 프롬프트가 그것도 넘으면 머리·꼬리를 남기고 줄인다.
     - 모두 실패하면 시도한 모델·Groq 원문 사유·한도 종류를 담은 한글 오류를 낸다.
     """
     groq_cfg = (cfg or {}).get("groq") or {}
@@ -10251,6 +10389,25 @@ def call_groq(cfg, prompt, timeout=150, max_tokens=None, meta=None, temperature=
             "Groq API 키가 없습니다. [API 설정] → Groq 에서 키를 넣어 주세요. "
             "(console.groq.com/keys — 구글 로그인만 하면 무료, 카드 등록 없음)",
             400,
+        )
+    # v1.0.31) 원고는 압축본으로, 그래도 예산을 넘으면 머리·꼬리만 남긴다
+    compacted = False
+    if compact_prompt and str(compact_prompt).strip():
+        prompt = str(compact_prompt)
+        compacted = True
+    room = groq_prompt_room(prompt)
+    if room < GROQ_MIN_OUTPUT_TOKENS:
+        tight = int(
+            (GROQ_TPM_LIMIT - GROQ_TPM_SAFETY_TOKENS - GROQ_MIN_OUTPUT_TOKENS) * GROQ_CHARS_PER_TOKEN
+        )
+        prompt = fit_prompt_to_budget(prompt, tight, label="Groq 8,000토큰 한도")
+        room = groq_prompt_room(prompt)
+        compacted = True
+    if room < GROQ_MIN_OUTPUT_TOKENS:
+        raise ApiError(
+            "Groq 무료 한도(분당 8,000토큰)보다 요청이 큽니다. 긴 원고·자료는 Gemini 엔진으로 쓰거나 "
+            "자료를 줄여 주세요.",
+            status=413,
         )
     primary = normalize_groq_model(groq_cfg.get("model") or GROQ_DEFAULT_MODEL)
     candidates = [primary]
@@ -10268,7 +10425,8 @@ def call_groq(cfg, prompt, timeout=150, max_tokens=None, meta=None, temperature=
             # 다듬기(교정) 호출은 원문을 그대로 두고 문장만 고쳐야 해서 온도를 낮춘다
             "temperature": 0.9 if temperature is None else float(temperature),
             "top_p": 0.95,
-            "max_tokens": groq_output_limit(name, max_tokens),
+            # v1.0.31) 8,000 TPM 은 max_tokens 예약분까지 차감된다 — 남는 만큼만 예약한다
+            "max_tokens": max(256, min(groq_output_limit(name, max_tokens), room)),
             # Gemini 의 responseMimeType=application/json 과 같은 역할. 거부하면 자동으로 뺀다.
             "response_format": {"type": "json_object"},
             "stream": False,
@@ -10312,18 +10470,24 @@ def call_groq(cfg, prompt, timeout=150, max_tokens=None, meta=None, temperature=
         meta["model_requested"] = primary
         meta["model_used"] = used
         meta["model_switched"] = used != primary
+        # v1.0.31) Groq 한도 계산 근거 — 화면·로그에서 확인할 수 있게 남긴다
+        meta["prompt_tokens_est"] = groq_prompt_tokens(prompt)
+        meta["prompt_chars_sent"] = len(prompt)
+        meta["prompt_compacted"] = compacted
         # Groq 는 구글 검색 Grounding 이 없다 — 서버가 모은 뉴스 팩트만 쓴다.
         meta.setdefault("grounding", {"used": False, "sources": []})
     return groq_text(data)
 
 
-def call_ai(cfg, prompt, timeout=150, max_tokens=None, grounding=False, meta=None, temperature=None):
+def call_ai(cfg, prompt, timeout=150, max_tokens=None, grounding=False, meta=None, temperature=None,
+            compact_prompt=None):
     """[API 설정]의 AI 엔진(자동/Gemini/Groq)에 따라 부를 곳을 고르는 통합 라우터 (v1.0.26).
 
     - auto  : Gemini 로 먼저 부르고, 429(할당량)·연결 실패·5xx 면 Groq 으로 넘어간다.
     - gemini: Gemini 만 부른다. (Gemini 키가 없고 Groq 키만 있으면 Groq 으로 동작)
     - groq  : Groq 만 부른다.
     어느 엔진이 실제로 답했는지는 meta['provider']·meta['provider_switched'] 에 남는다.
+    v1.0.31) `compact_prompt` 는 Groq 로 부를 때만 쓰는 압축본이다(Gemini 는 전체 프롬프트).
     """
     chain = ai_chain(cfg)
     if not chain:
@@ -10343,7 +10507,13 @@ def call_ai(cfg, prompt, timeout=150, max_tokens=None, grounding=False, meta=Non
         try:
             if name == AI_PROVIDER_GROQ:
                 text = call_groq(
-                    cfg, prompt, timeout=timeout, max_tokens=max_tokens, temperature=temperature, meta=meta
+                    cfg,
+                    prompt,
+                    timeout=timeout,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                    meta=meta,
+                    compact_prompt=compact_prompt,
                 )
             else:
                 text = call_gemini(
@@ -10922,11 +11092,12 @@ def apply_faq_option(structure, mode="none"):
     return kept
 
 
-def call_gemini_stock(cfg, prompt, quote_count=0, timeout=150, grounding=False, meta=None):
+def call_gemini_stock(cfg, prompt, quote_count=0, timeout=150, grounding=False, meta=None, compact_prompt=None):
     """원고 생성 진입점 — v1.0.26 부터는 AI 엔진(자동/Gemini/Groq) 라우터를 탄다.
 
     이름은 예전 호출부·테스트와 맞추기 위해 그대로 두었고, 실제 호출은 `call_ai()` 가 고른다.
     종목이 10개 넘으면 큰 출력 한도·긴 대기시간으로 부른다.
+    v1.0.31) Groq 로 넘어갈 때는 `compact_prompt`(8,000토큰 압축본)를 쓴다.
     """
     limit = gemini_max_output_tokens(quote_count)
     if limit > GEMINI_MAX_OUTPUT_TOKENS:
@@ -10938,12 +11109,139 @@ def call_gemini_stock(cfg, prompt, quote_count=0, timeout=150, grounding=False, 
             max_tokens=limit,
             grounding=grounding,
             meta=meta,
+            compact_prompt=compact_prompt,
         )
-    return call_ai(cfg, prompt, timeout=timeout, grounding=grounding, meta=meta)
+    return call_ai(
+        cfg, prompt, timeout=timeout, grounding=grounding, meta=meta, compact_prompt=compact_prompt
+    )
 
 
-def build_generation_prompt(ctx, cfg=None):
+# ---------------------------------------------------------------------------
+# v1.0.31) Groq 8,000토큰 한도용 압축 프롬프트
+#
+#   전체 프롬프트(build_generation_prompt)는 Gemini API 와 [📋 Gemini용 프롬프트 복사]가 그대로 쓴다.
+#   Groq 로 부를 때만 아래 압축본을 쓴다.
+#   · 철칙·모드 지시는 핵심만 남긴 압축본을 쓴다(말투·금지 문형·숫자 규칙·마무리 형식은 그대로).
+#   · 문체 샘플은 1~2개로 줄이고, 뉴스 설명은 짧게 자르고, 상위 1~3위 요약은 필요할 때만 넣는다.
+#   · 메모·키워드·종목 수치·말투 DNA·출력 규칙은 압축하지 않는다.
+#   · 출력 형식은 본문을 맨 뒤에 둔다 — 출력이 잘려도 제목·태그·썸네일이 먼저 살아남는다.
+# ---------------------------------------------------------------------------
+GROQ_COMPACT_RULES = """[근형님 글쓰기 철칙 — Groq 압축본. 이 글은 출력 한도가 짧으니 아래만 지킨다]
+- 도입: 인사말·예고·반전 없이 **[실제 뉴스 팩트]의 확인된 사실**로 첫 3줄을 시작하고, 3줄 안에 이 글의 결론을 준다.
+- 소제목은 `> 한 줄` 인용구로 쓴다. 리스크 블록은 `> 이런 경우엔 얘기가 달라집니다`.
+- 금지 문형: "실측해서 공개하겠습니다" · "모두 공개하겠습니다" · "끝까지 읽어보시면" · "하지만 많은 투자자가 ~ 손실을 봅니다" · "단순 뉴스만 보고" · "오늘은 ~에 대해 알아보겠습니다".
+- 금지 어미: "~할 수 있습니다" · "~것입니다" · "~살펴보겠습니다" · "~하는 것이 중요합니다" · "~핵심입니다". 문장 끝은 ~거든요 · ~더라고요 · ~죠 · ~봅니다 · ~네요로 맺고, 같은 어미를 연속 두 문장에 쓰지 않는다.
+- 숫자는 [뉴스 팩트]·[종목 수치]에 적힌 값만 쓴다. 없는 금액·수치·날짜·발언은 지어내지 않고 그 문장을 뺀다. 메모에 '?'로 적힌 숫자는 기사에서 확인될 때만 쓴다.
+- 종목은 시총·거래대금 두 개만 쓰고 현재가·등락률은 본문에 쓰지 않는다. 차트는 숫자 대신 "저점을 안 깨고 버틴다"처럼 사람 말로 쓴다.
+- 마무리: 리스크 한 줄 → "반드시 아래 글을 읽고 또 읽고 외우세요" → `> 시장은 흔들려도, 기준은 흔들리지 맙시다` → 마지막 줄 "※ 본 글은 전업투자자 관점의 기준 정리 및 데이터 분석이며, 특정 종목 매수·매도 추천이 아닙니다. (데이터 기준: YYYY년 M월 D일)".
+- 썸네일 문구는 2안, 한 줄 14자 이내로 제목을 베끼지 않는다."""
+
+GROQ_COMPACT_THEME_PROMPT = """[글 모드 — 🔥 테마·관련주 글 (압축본, 비교표 없음)]
+비교표·밸류체인 표·손익 계산 예시를 넣지 않는다. 아래 순서만 따른다.
+1) 도입 — 뉴스 팩트 3~4줄. 마지막 줄에 이 글에서 볼 것(종목·차트·재무)을 한 줄.
+2) `> 오늘 재료를 한 줄로` 아래 2~3문단 → `> 테마 관련주` 소제목 뒤 종목으로 넘어간다.
+3) 종목마다 **비교표 없이** 이 순서로: `1. 종목명(코드) — 한 줄 설명` → `[차트 위치: 무엇을 캡처할지]` → `시가총액 OOO억, 거래대금 OOO억.` → 사업 2~3줄 + 실전 코멘트 1줄 → `[재무제표 위치: 무엇을 캡처할지]` → 재무 한 줄 평.
+   - 번호는 1부터 1씩 올리고, 넘겨받은 종목을 빠짐없이 쓴다. 종목이 많으면 종목당 2~3줄로 짧게 쓴다.
+4) 마무리 → 고정 엔딩 → 면책 문구 → **맨 하단**에 아래 3대 칼럼 박스를 글자 그대로 넣는다.
+--- 3대 칼럼 박스 시작 ---
+%s
+--- 3대 칼럼 박스 끝 ---"""
+
+GROQ_COMPACT_GENERAL_PROMPT = """[글 모드 — 📝 일반 경제·투자 글 (압축본, 서술형 칼럼)]
+- 표·종목별 개별 풀이·번호 소제목을 넣지 않는다. 전달된 종목 자료는 근거로만 쓴다.
+- `> 한 줄` 인용구 소제목 3~4개로 나눈 서술형 문단, 한 문단 3~4줄.
+- 순서: 도입 3줄 훅 → 문제·맥락 → 기준·해석(글의 70%) → 숫자 예시 1개 → 반대 시각·리스크 → 마무리 → 고정 엔딩 → 면책.
+- `[차트 위치: ...]` 또는 `[자료 이미지 자리: ...]` 1~2곳만."""
+
+GROQ_COMPACT_TITLE_RULE = """[제목 규칙]
+- 제목 3안, 25자 안팎(최대 30자). 메인 키워드를 첫 20자 안에 둔다.
+- 🔥 테마 글=숫자·반전·손실 회피 훅, 📝 일반 글=담백한 사실형. 단발 뉴스 제목("○○ 발표")은 쓰지 않는다. 첫 번째 안이 가장 추천하는 제목이다."""
+
+# 압축 출력 형식 — 본문(body)을 맨 뒤에 두어 출력이 잘려도 제목·태그·썸네일이 살아남는다.
+GROQ_COMPACT_OUTPUT_SPEC = """[출력 형식 — JSON 객체 하나만, 코드블록·설명 없이]
+{
+  "titles": ["제목안1", "제목안2", "제목안3"],
+  "tags": ["태그1", "태그2", "...", "태그15"],
+  "thumbs": [
+    {"line1": "썸네일 첫째 줄", "line2": "썸네일 둘째 줄"},
+    {"line1": "다른 표현 첫째 줄", "line2": "다른 표현 둘째 줄"}
+  ],
+  "body": "본문 마크다운 (문단 사이는 빈 줄 하나. 소제목은 '> 한 줄')"
+}
+- tags 는 실제로 검색될 법한 단어 15개, '#' 없이. thumbs 는 정확히 2안, 각 줄 14자 이내.
+- body 에 '## 제목' 같은 머리표를 넣지 않는다.
+- [중요] 본문에서 남의 말을 인용할 때는 큰따옴표 대신 작은따옴표(')를 쓴다. JSON 문자열 안의 줄바꿈은 반드시 \\n 로 쓴다(실제 줄바꿈 금지). 이스케이프를 빠뜨리면 응답 전체가 깨진다."""
+
+GROQ_COMPACT_LENGTH_HINT = """[분량 — 이번 호출은 출력 한도가 짧다]
+- 본문은 공백 포함 **2,000~2,800자**로 쓴다. 종목이 많아도 종목당 2~3줄로 짧게 쓴다.
+- 제목 3안·태그 15개·썸네일 2안을 **먼저** 다 쓰고, 본문은 맨 마지막에 쓴다. 분량이 모자라면 종목 코멘트보다 사업 설명을 줄인다."""
+
+
+def compact_rules_for_mode(mode):
+    """Groq 압축본 철칙 — 테마/일반 공통 압축본."""
+    return GROQ_COMPACT_RULES
+
+
+def compact_mode_prompt_block(mode, cfg=None):
+    """Groq 압축본 모드 지시 — 테마는 3대 칼럼 박스를 그대로 넣는다."""
+    key = article_mode(mode)
+    if key == ARTICLE_MODE_THEME:
+        base = GROQ_COMPACT_THEME_PROMPT % build_pinned_links_markdown(cfg)
+    elif key == ARTICLE_MODE_GENERAL:
+        base = GROQ_COMPACT_GENERAL_PROMPT
+    else:
+        return ""
+    return base + "\n\n" + GROQ_COMPACT_TITLE_RULE
+
+
+def compact_options(compact=None):
+    """압축 설정 — True 면 기본값, dict 면 그 값을 덮어쓴다. None/False 면 압축 안 함."""
+    if not compact:
+        return None
+    opts = dict(GROQ_COMPACT_DEFAULTS)
+    if isinstance(compact, dict):
+        opts.update({k: v for k, v in compact.items() if v is not None})
+    return opts
+
+
+def build_compact_generation_prompt(ctx, cfg=None, budget_chars=None):
+    """Groq 용 압축 원고 프롬프트 (v1.0.31). AI·네트워크 호출 0회.
+
+    GROQ_COMPACT_ROUNDS 를 위에서부터 시도해 `budget_chars`(기본 8,600자 ≈ 5,550토큰) 안에
+    들어오는 첫 단계를 쓴다. 끝까지 넘치면 머리·꼬리를 남기고 잘라 **8,000 TPM 안에는 반드시**
+    들어가게 한다. 반환: (프롬프트, 정보 dict)
+    """
     cfg = cfg or get_config()
+    ctx = ctx or {}
+    budget = int(budget_chars or GROQ_PROMPT_CHAR_BUDGET)
+    attempts = list(GROQ_COMPACT_ROUNDS)
+    prompt = ""
+    used = {}
+    for index, round_opts in enumerate(attempts, 1):
+        prompt = build_generation_prompt(ctx, cfg, compact=round_opts)
+        used = dict(round_opts, round=index)
+        if len(prompt) <= budget:
+            break
+    info = {
+        "chars": len(prompt),
+        "tokens": groq_prompt_tokens(prompt),
+        "budget_chars": budget,
+        "round": int(used.get("round") or len(attempts)),
+        "styles": int(used.get("styles") or 0),
+        "news": int(used.get("news_count") or 0),
+        "trimmed": len(prompt) > budget,
+    }
+    if len(prompt) > budget:
+        prompt = fit_prompt_to_budget(prompt, budget, label="Groq 8,000토큰 한도")
+        info["chars"] = len(prompt)
+        info["tokens"] = groq_prompt_tokens(prompt)
+    return prompt, info
+
+
+def build_generation_prompt(ctx, cfg=None, compact=None):
+    cfg = cfg or get_config()
+    # v1.0.31) Groq 로 부를 때만 압축본 설정을 쓴다 (Gemini·복사 버튼은 전체 프롬프트)
+    opts = compact_options(compact)
     # v1.0.19) 🔥 테마 / 📝 일반 — 모드를 안 보내면 v1.0.18 방식 그대로
     mode = article_mode(ctx.get("mode"))
     general_mode = mode == ARTICLE_MODE_GENERAL
@@ -10975,13 +11273,13 @@ def build_generation_prompt(ctx, cfg=None):
         if dna_block:
             parts.append(dna_block)
     parts.extend([
-        studio_rules_for_mode(mode),
+        compact_rules_for_mode(mode) if opts else studio_rules_for_mode(mode),
         "[주제]\n- 메인 키워드: %s%s" % (
             keyword or "(없음)",
             ("\n- 선택한 세부 키워드: " + ", ".join(subs)) if subs else "",
         ),
     ])
-    mode_block = article_mode_prompt_block(mode, cfg)
+    mode_block = compact_mode_prompt_block(mode, cfg) if opts else article_mode_prompt_block(mode, cfg)
     if mode_block:
         parts.append(mode_block)
     # v1.0.12) 설계도(제목·배치)와 통합 입력창의 수정 지시를 먼저 읽힌다
@@ -10991,12 +11289,13 @@ def build_generation_prompt(ctx, cfg=None):
     faq = faq_mode(ctx.get("faq"))
     if plan:
         block = ["[글 설계도 — 이 글은 아래 순서·배치로 쓴다]"]
+        detailed = not (opts and not opts.get("plan_detail"))
         for sec in plan.get("structure") or []:
             # v1.0.14) Q&A 칸은 설정이 '넣지 않음'이면 쓰지 않는다
             if faq == "none" and is_faq_section((sec or {}).get("section")):
                 continue
             line = "%d) %s — %s" % (sec.get("order") or 0, sec.get("section") or "", sec.get("role") or "")
-            if sec.get("why"):
+            if detailed and sec.get("why"):
                 line += " (이유: %s)" % sec["why"]
             block.append(line)
         placements = plan.get("placements") or {}
@@ -11012,6 +11311,8 @@ def build_generation_prompt(ctx, cfg=None):
             if faq == "none":
                 block.append("- 단, 이 글은 하단 Q&A를 넣지 않는다(설정: 넣지 않음). 위 Q&A 위치는 쓰지 않는다.")
         for idea in plan.get("story") or []:
+            if not detailed:
+                break
             block.append("- 차별화 삽입 포인트: %s" % idea)
         if plan.get("note"):
             block.append("- 설계 메모: %s" % plan["note"])
@@ -11058,15 +11359,23 @@ def build_generation_prompt(ctx, cfg=None):
     if posts:
         # v1.0.29) 원문 2,100자 덤프 → 로컬 해부 요약(수백 자). Groq 입력 토큰을 줄인다.
         block = competitor_prompt_block(posts, keyword, total=ctx.get("total"))
+        # v1.0.31) Groq 압축본은 상위 글 요약도 예산만큼만 넣는다
+        if block and opts:
+            block = shorten_text_cleanly(block, opts.get("competitor_chars")) if opts.get("competitor_chars") else ""
         if block:
             parts.append(block)
     if styles:
         # v1.0.15) 말투 DNA 가 있으면 과거 글 원문은 붙이지 않는다(문장 복붙 방지)
         if not dna:
-            parts.append(style_reference_block(styles))
+            if not opts:
+                parts.append(style_reference_block(styles))
+            elif opts.get("styles"):
+                parts.append(
+                    style_reference_block(styles, max_rows=opts["styles"], max_chars=opts.get("style_chars"))
+                )
     if quotes and not general_mode:
         # v1.0.19) 테마 3단 양식은 비교표 없이 종목 풀이로 바로 들어간다
-        parts.append(stock_prompt_block(quotes, table=(mode != ARTICLE_MODE_THEME)))
+        parts.append(stock_prompt_block(quotes, table=(mode != ARTICLE_MODE_THEME), compact=bool(opts)))
     if links:
         block = ["[내부 링크 후보 — 이 URL 만 사용]"]
         for l in links[:6]:
@@ -11077,7 +11386,9 @@ def build_generation_prompt(ctx, cfg=None):
         block = [
             "[최신 뉴스 팩트 — 오늘 기준. 여기 적힌 사실·맥락만 근거로 쓰고, 분량은 컴팩트하게]",
         ]
-        for index, item in enumerate(news[:5], 1):
+        news_rows = news[: (opts.get("news_count") or 5)] if opts else news[:5]
+        desc_limit = int(opts.get("news_desc") or 160) if opts else 160
+        for index, item in enumerate(news_rows, 1):
             if not isinstance(item, dict):
                 continue
             head = str(item.get("title") or "").strip()
@@ -11087,7 +11398,7 @@ def build_generation_prompt(ctx, cfg=None):
             block.append("%d) %s%s" % (index, head, ("  (" + tail + ")") if tail else ""))
             summary = str(item.get("description") or "").strip()
             if summary:
-                block.append("   - %s" % _short(summary, 160))
+                block.append("   - %s" % _short(summary, desc_limit))
         block.append(
             "- 기사에 없는 숫자·발언·사건은 만들지 않는다. 뉴스끼리 엇갈리면 양쪽 다 적거나 뺀다."
         )
@@ -11108,7 +11419,13 @@ def build_generation_prompt(ctx, cfg=None):
     # v1.0.14) 몇 개 중 몇 개를 썼는지 숫자로 되짚게 한다 — 20종목 중 6개만 쓰는 누락 방지
     stock_names = stock_name_list(quotes)
     if len(stock_names) >= 2 and not general_mode:
-        if mode == ARTICLE_MODE_THEME:
+        if opts:
+            # v1.0.31) 압축본은 종목 누락 점검을 한 줄로 줄인다(이름은 [전 종목 필수] 블록에 있다)
+            parts.append(
+                "[출력 전 점검 — 종목]\n- 넘겨받은 종목 %d개를 빠짐없이 하나씩 썼는지 확인한다. 빠지면 지어내지 말고 그 종목 문단을 채운 뒤 출력한다."
+                % len(stock_names)
+            )
+        elif mode == ARTICLE_MODE_THEME:
             parts.append(
                 "[출력 전 점검 — 종목별 개별 풀이]\n"
                 "- 이 글에 넘긴 종목은 총 %d개다: %s\n"
@@ -11126,14 +11443,21 @@ def build_generation_prompt(ctx, cfg=None):
                 % (len(stock_names), ", ".join(stock_names), len(stock_names), len(stock_names))
             )
     # v1.0.15) 반복 글리세·샘플 문장 복사·기사에 없는 수치를 출력 전에 스스로 지우게 한다
-    review = [
-        "[출력 전 점검 — 문장·수치]",
-        # v1.0.28) 모드별 제목 규칙·독자 궁금증 3단 구조를 마지막에 한 번 더 되짚는다
-        "- 제목을 다시 본다: 25자 안팎(최대 30자), 메인 키워드가 첫 20자 안. 일반 글은 사실형, 테마주 글은 숫자·반전·손실 회피 훅. 본문 근거 없는 과장은 지운다.",
-        "- 본문이 ① 왜 중요한가+핵심 답 → ② 구체 근거·종목·사례 → ③ 실전 판단 기준 순서로 이어지는지, 앞 절 내용을 다른 말로 반복하는 소제목이 없는지 확인한다.",
-        "- '실측해서 공개하겠습니다'·'모두 공개하겠습니다'·'오늘 전부 공개하겠습니다'·'끝까지 읽어보시면' 같은 예고 문장이 하나라도 있으면 지우고 사실 문장으로 바꿉니다.",
-        "- '하지만 많은 투자자가 ~ 손실을 봅니다'·'단순 뉴스만 보고 놓치는 ~' 같은 개론·반전 문단도 넣지 않는다.",
-    ]
+    if opts:
+        review = [
+            "[출력 전 점검 — 문장·수치]",
+            "- 첫 3줄이 인사말·예고·반전 없이 확인된 사실로 시작하는지, 금지 문형·교과서 어미가 없는지 본다.",
+            "- 제목이 25자 안팎이고 메인 키워드가 첫 20자 안에 있는지, 없는 숫자를 만들지 않았는지 확인한다.",
+        ]
+    else:
+        review = [
+            "[출력 전 점검 — 문장·수치]",
+            # v1.0.28) 모드별 제목 규칙·독자 궁금증 3단 구조를 마지막에 한 번 더 되짚는다
+            "- 제목을 다시 본다: 25자 안팎(최대 30자), 메인 키워드가 첫 20자 안. 일반 글은 사실형, 테마주 글은 숫자·반전·손실 회피 훅. 본문 근거 없는 과장은 지운다.",
+            "- 본문이 ① 왜 중요한가+핵심 답 → ② 구체 근거·종목·사례 → ③ 실전 판단 기준 순서로 이어지는지, 앞 절 내용을 다른 말로 반복하는 소제목이 없는지 확인한다.",
+            "- '실측해서 공개하겠습니다'·'모두 공개하겠습니다'·'오늘 전부 공개하겠습니다'·'끝까지 읽어보시면' 같은 예고 문장이 하나라도 있으면 지우고 사실 문장으로 바꿉니다.",
+            "- '하지만 많은 투자자가 ~ 손실을 봅니다'·'단순 뉴스만 보고 놓치는 ~' 같은 개론·반전 문단도 넣지 않는다.",
+        ]
     if styles:
         review.append(
             "- [문체 참고 전용] 글의 문장을 1구절이라도 그대로 옮겼다면 이번 주제의 말로 새로 쓴다. 과거 글과 같은 소제목·같은 예시가 보이면 실패다."
@@ -11159,7 +11483,11 @@ def build_generation_prompt(ctx, cfg=None):
     parts.append("\n".join(review))
     # v1.0.14) 하단 Q&A는 필요할 때만 — 기본은 넣지 않음
     parts.append(faq_prompt_block(faq))
-    parts.append(output_spec_for_mode(mode))
+    if opts:
+        parts.append(GROQ_COMPACT_LENGTH_HINT)
+        parts.append(GROQ_COMPACT_OUTPUT_SPEC)
+    else:
+        parts.append(output_spec_for_mode(mode))
     return "\n\n".join(parts)
 
 
@@ -13590,8 +13918,14 @@ def api_blueprint(body):
     return plan
 
 
-def api_generate(body):
-    cfg = get_config()
+def prepare_generation_context(body, cfg=None):
+    """원고 생성 요청(body) → 프롬프트 재료(ctx) (v1.0.31).
+
+    `/api/generate` 와 `[📋 Gemini용 프롬프트 복사]`(`/api/copy-prompt`)가 **같은 재료**로
+    같은 프롬프트를 만들도록 한 곳에 모았습니다. AI 호출은 하지 않습니다.
+    (뉴스·이슈 팩트가 비어 있으면 지금처럼 네이버 검색으로 한 번 채웁니다)
+    """
+    cfg = cfg or get_config()
     # v1.0.19) 🔥 테마(기본) / 📝 일반 — 화면이 항상 보낸다. 없으면 v1.0.18 방식.
     mode = article_mode(body.get("mode"))
     general_mode = mode == ARTICLE_MODE_GENERAL
@@ -13666,13 +14000,50 @@ def api_generate(body):
         # v1.0.15) '내 생각' 이슈 실제 뉴스 팩트
         "issueNews": issue_news if isinstance(issue_news, dict) else {},
     }
+    return {
+        "cfg": cfg,
+        "ctx": ctx,
+        "mode": mode,
+        "general_mode": general_mode,
+        "keyword": keyword,
+        "styles": styles,
+        "quotes": quotes,
+        "news": news,
+        "issue_news": issue_news if isinstance(issue_news, dict) else {},
+        "issue_text": issue_text,
+    }
+
+
+def api_generate(body):
+    body = body if isinstance(body, dict) else {}
+    prepared = prepare_generation_context(body)
+    cfg = prepared["cfg"]
+    ctx = prepared["ctx"]
+    mode = prepared["mode"]
+    general_mode = prepared["general_mode"]
+    keyword = prepared["keyword"]
+    styles = prepared["styles"]
+    quotes = prepared["quotes"]
+    news = prepared["news"]
+    issue_news = prepared["issue_news"]
+    issue_text = prepared["issue_text"]
     prompt = build_generation_prompt(ctx, cfg)
+    # v1.0.31) Groq 로 부를 때는 8,000토큰 압축본을 쓴다 (Gemini 는 전체 프롬프트 · AI 호출 0회)
+    compact_prompt = None
+    compact_info = None
+    if AI_PROVIDER_GROQ in ai_chain(cfg):
+        compact_prompt, compact_info = build_compact_generation_prompt(ctx, cfg)
     # v1.0.14) 종목이 10개를 넘으면 출력 토큰을 32768 로 올려 표+개별 풀이가 잘리지 않게 한다
     quote_count = len(quote_dicts(quotes))
     # v1.0.15) Google Search Grounding — 지원하면 켜고, 거부하면 서버가 모은 뉴스 팩트로만 간다
     grounding_meta = {}
     raw = call_gemini_stock(
-        cfg, prompt, quote_count, grounding=grounding_available(cfg), meta=grounding_meta
+        cfg,
+        prompt,
+        quote_count,
+        grounding=grounding_available(cfg),
+        meta=grounding_meta,
+        compact_prompt=compact_prompt,
     )
     parsed = parse_generation(raw)
     parsed["grounding"] = grounding_meta
@@ -13687,6 +14058,9 @@ def api_generate(body):
     }
     parsed["usage"] = usage_summary(cfg)
     parsed["prompt_chars"] = len(prompt)
+    # v1.0.31) Groq 로 넘어갈 때 쓰는 압축본의 크기 — 화면·디버깅용(실제로 쓴 엔진만 의미 있음)
+    parsed["prompt_chars_groq"] = len(compact_prompt) if compact_prompt else 0
+    parsed["prompt_compact"] = compact_info or None
     parsed["styles_used"] = [s["name"] for s in styles]
     parsed["quotes"] = quotes
     parsed["news"] = news
@@ -13781,6 +14155,41 @@ def api_generate(body):
         keyword=keyword,
     )
     return parsed
+
+
+# v1.0.31) [📋 Gemini용 프롬프트 복사] — Gemini 웹에 붙여넣고, 답을 본문 칸에 되붙이는 왕복 안내
+PASTE_GUIDE_BLOCK = """[붙여넣기 안내 — 이 지시문을 받은 쪽에 대한 요청]
+- 이 지시문에 대한 답은 위 [출력 형식]의 **JSON 객체 하나**로만 준다. 인사말·설명·코드블록(```) 없이 JSON만 답한다.
+- 그 JSON을 Trader315 블로그 스튜디오 ⑤번 원고 결과의 **본문 칸에 그대로 붙여넣으면** 제목·본문·태그·썸네일 문구가 자동으로 나뉘어 들어간다. (AI 호출 0회 — 붙여넣기만으로 채워집니다)"""
+
+
+def api_copy_prompt(body):
+    """POST /api/copy-prompt — Gemini 웹(@trader315-blog-writer)에 붙여넣을 **전체 프롬프트** (v1.0.31).
+
+    AI 호출은 0회입니다. `/api/generate` 와 **같은 재료·같은 함수**로 프롬프트를 만들어,
+    화면에서 누른 [AI 원고 생성] 과 복사한 프롬프트가 달라지지 않게 합니다.
+    (Gemini API·Groq 로 보낼 때는 압축본을 쓰지만, 복사용은 사람이 읽고 붙여넣을 전체본입니다)
+    """
+    body = body if isinstance(body, dict) else {}
+    prepared = prepare_generation_context(body)
+    cfg = prepared["cfg"]
+    ctx = prepared["ctx"]
+    prompt = build_generation_prompt(ctx, cfg)
+    copy_prompt = prompt + "\n\n" + PASTE_GUIDE_BLOCK
+    issue_news = prepared["issue_news"] or {}
+    return {
+        "ok": True,
+        "prompt": copy_prompt,
+        "chars": len(copy_prompt),
+        "tokens_est": groq_prompt_tokens(copy_prompt),
+        "keyword": prepared["keyword"],
+        "mode": prepared["mode"],
+        "styles_used": [s["name"] for s in prepared["styles"]],
+        "news_count": len(prepared["news"]),
+        "quote_count": len(quote_dicts(prepared["quotes"])),
+        "issue_queries": list(issue_news.get("queries") or []),
+        "usage": usage_summary(cfg),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -15346,6 +15755,9 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return self._json(api_related_stocks(body))
             if route == "/api/generate":
                 return self._json(api_generate(body))
+            if route == "/api/copy-prompt":
+                # v1.0.31) [📋 Gemini용 프롬프트 복사] — AI 호출 0회, 전체 프롬프트만 돌려준다
+                return self._json(api_copy_prompt(body))
             if route == "/api/polish":
                 # v1.0.16) [✨ 걸린 항목 자동 다듬기] — 이미 나온 글의 클리셰·어미·복사·미검증 수치 교정
                 return self._json(api_polish(body))

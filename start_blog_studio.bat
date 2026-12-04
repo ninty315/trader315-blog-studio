@@ -1,6 +1,6 @@
 @echo off
 rem ---------------------------------------------------------------------------
-rem  Trader315 Blog Studio v1.0.30 - launcher
+rem  Trader315 Blog Studio v1.0.31 - launcher
 rem  Keep this file ASCII-only with CRLF line endings. Windows cmd.exe breaks a
 rem  .bat that has Korean text or LF-only line endings ("is not recognized as an
 rem  internal or external command").
@@ -8,10 +8,10 @@ rem ---------------------------------------------------------------------------
 chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
-title Trader315 Blog Studio v1.0.30
+title Trader315 Blog Studio v1.0.31
 
 echo ============================================================
-echo  Trader315 Blog Studio v1.0.30
+echo  Trader315 Blog Studio v1.0.31
 echo  - Local web dashboard for blog.naver.com/trader315
 echo  - Address: http://127.0.0.1:8766
 echo  - Stop: close this window or press Ctrl+C
@@ -36,14 +36,14 @@ pause
 exit /b 1
 
 :RUN_PY
-rem 3) Auto update first (v1.0.30) - pulls newer code from GitHub when available.
+rem 3) Auto update first (v1.0.31) - pulls newer code from GitHub when available.
 rem    .env and the data folder are never touched; a failure here still starts the studio.
 python auto_update.py
 python blog_studio.py
 goto END
 
 :RUN_PY_LAUNCHER
-rem 3) Auto update first (v1.0.30) - for PCs that use the py launcher.
+rem 3) Auto update first (v1.0.31) - for PCs that use the py launcher.
 py -3 auto_update.py
 py -3 blog_studio.py
 goto END

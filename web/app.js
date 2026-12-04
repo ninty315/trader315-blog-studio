@@ -1,4 +1,4 @@
-/* Trader315 Blog Studio v1.0.30 — UI */
+/* Trader315 Blog Studio v1.0.31 — UI */
 (function () {
   'use strict';
 
@@ -1292,10 +1292,31 @@
   /* ------------------------------------------------------------------ */
 
   function copyText(text) {
+    var value = String(text || '');
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(String(text || '')).then(function () { return true; }, function () { return false; });
+      return navigator.clipboard.writeText(value).then(function () { return true; }, function () { return legacyCopy(value); });
     }
-    return Promise.resolve(false);
+    return Promise.resolve(legacyCopy(value));
+  }
+
+  // 긴 프롬프트(1만 자 이상)도 복사되게 — Clipboard API 가 막힌 화면의 예비 수단
+  function legacyCopy(value) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = value;
+      ta.setAttribute('readonly', 'readonly');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) {
+      return false;
+    }
   }
 
   async function loadLinkMap(silent) {
@@ -1761,6 +1782,29 @@
     }
   }
 
+  /* v1.0.31) [AI 원고 생성] 과 [📋 Gemini용 프롬프트 복사] 가 같은 재료를 보내게 한 곳에 모은다 */
+  function generateBody() {
+    return {
+      keyword: state.keyword,
+      subKeywords: state.subKeywords,
+      posts: state.posts.slice(0, 3),
+      total: state.total,
+      quotes: state.quotes,
+      news: state.news,
+      memo: $('memoInput').value,
+      styleNames: checkedStyles(),
+      links: checkedLinks(),
+      plan: state.plan || null,
+      planNote: ($('planNote') ? $('planNote').value : ''),
+      planTitle: state.planTitle || '',
+      faq: faqValue(),
+      // v1.0.19) 글 모드가 프롬프트·구조·점검을 통째로 바꿈
+      mode: state.mode,
+      // v1.0.15) 방금 찾아 둔 기사가 이 메모의 것이면 다시 검색하지 않고 그대로 넘긴다
+      issueNews: (state.issueNewsMemo === $('memoInput').value.trim()) ? state.issueNews : null
+    };
+  }
+
   async function generate() {
     if (!state.keyword) {
       toast('1단계에서 주제(키워드)를 먼저 정해 주세요.', 'bad');
@@ -1773,25 +1817,7 @@
     try {
       var r = await api('/api/generate', {
         method: 'POST',
-        body: {
-          keyword: state.keyword,
-          subKeywords: state.subKeywords,
-          posts: state.posts.slice(0, 3),
-          total: state.total,
-          quotes: state.quotes,
-          news: state.news,
-          memo: $('memoInput').value,
-          styleNames: checkedStyles(),
-          links: checkedLinks(),
-          plan: state.plan || null,
-          planNote: ($('planNote') ? $('planNote').value : ''),
-          planTitle: state.planTitle || '',
-          faq: faqValue(),
-          // v1.0.19) 글 모드가 프롬프트·구조·점검을 통째로 바꿈
-          mode: state.mode,
-          // v1.0.15) 방금 찾아 둔 기사가 이 메모의 것이면 다시 검색하지 않고 그대로 넘긴다
-          issueNews: (state.issueNewsMemo === $('memoInput').value.trim()) ? state.issueNews : null
-        }
+        body: generateBody()
       });
       state.titles = r.titles || [];
       state.news = r.news || state.news;
@@ -1838,6 +1864,10 @@
         ' 파싱 · 프롬프트 ' + num(r.prompt_chars) + '자 · 스타일 ' + ((r.styles_used || []).length) + '개 반영' +
         ' · 썸네일 ' + ((r.thumbs || []).length) + '안 · 뉴스 ' + ((r.news || []).length) + '건' +
         stockLine + ' · ' + factLine + polishLine;
+      // v1.0.31) Groq 로 쓴 경우 — 8,000토큰 한도에 맞춰 압축한 프롬프트 크기를 함께 보여준다
+      if ((r.grounding || {}).provider === 'groq' && r.prompt_chars_groq) {
+        $('genStatus').textContent += ' · Groq 압축 프롬프트 ' + num(r.prompt_chars_groq) + '자';
+      }
       toast('원고가 나왔습니다.', 'good');
       saveDraft();
       // 사진 자동 검색 (키가 있을 때만, 조용히)
@@ -1852,6 +1882,100 @@
     } finally {
       setBusy(btn, false);
     }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 📋 Gemini용 프롬프트 복사 (v1.0.31)                                  */
+  /*   AI 호출 0회 — 서버가 /api/generate 와 같은 재료로 만든 전체 프롬프트를  */
+  /*   클립보드에 넣는다. Gemini 답(JSON)을 본문 칸에 붙이면 자동으로 나뉜다.  */
+  /* ------------------------------------------------------------------ */
+
+  async function copyPrompt() {
+    if (!state.keyword) {
+      toast('1단계에서 주제(키워드)를 먼저 정해 주세요.', 'bad');
+      $('kwInput').focus();
+      return;
+    }
+    var btn = $('btnCopyPrompt');
+    var line = $('copyPromptStatus');
+    setBusy(btn, true, '프롬프트 만드는 중…');
+    line.textContent = 'AI 호출 없이 프롬프트만 만듭니다(1~2초).';
+    try {
+      var r = await api('/api/copy-prompt', { method: 'POST', body: generateBody() });
+      var ok = await copyText(r.prompt || '');
+      if (!ok) throw new Error('클립보드에 복사하지 못했습니다. 브라우저 창을 클릭한 뒤 다시 눌러 주세요.');
+      line.textContent = '복사 완료 · ' + num(r.chars) + '자(약 ' + num(r.tokens_est) + '토큰) · 스타일 ' +
+        ((r.styles_used || []).length) + '개 · 뉴스 ' + num(r.news_count) + '건 · 종목 ' + num(r.quote_count) + '개' +
+        ' — Gemini 웹(@trader315-blog-writer)에 붙여넣고, 받은 JSON을 본문 칸에 붙여넣으세요.';
+      toast('복사 완료! Gemini 웹(@trader315-blog-writer)에 붙여넣고 결과를 본문 칸에 붙여넣으세요', 'good');
+      if (r.usage) renderUsage(r.usage);
+    } catch (e) {
+      line.textContent = e.message;
+      toast(e.message, 'bad');
+    } finally {
+      setBusy(btn, false);
+    }
+  }
+
+  // Gemini 답(JSON 또는 ```json 코드블록)을 읽어 제목·본문·태그·썸네일로 나눈다
+  function parseGenerationReply(text) {
+    var raw = String(text || '').trim();
+    if (!raw) return null;
+    if (raw.charAt(0) !== '{') {
+      var fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      if (fence) raw = fence[1].trim();
+    }
+    if (raw.charAt(0) !== '{') return null;
+    try {
+      return JSON.parse(raw);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function applyGenerationReply(data) {
+    if (!data || typeof data !== 'object') return false;
+    var body = String(data.body || data.content || '');
+    if (!body.trim()) return false;
+    var titles = (data.titles || []).map(function (t) {
+      if (!t) return '';
+      if (typeof t === 'string') return String(t).trim();
+      return String(t.title || t.text || '').trim();
+    }).filter(function (t) { return t; });
+    var tags = data.tags || data.keywords || [];
+    if (typeof tags === 'string') tags = tags.split(/[,\n#]+/);
+    tags = tags.map(function (t) { return String(t || '').trim(); }).filter(function (t) { return t; });
+    var thumbs = data.thumbs || data.thumbnail || [];
+    if (!thumbs.length && data.thumbnail) thumbs = [data.thumbnail];
+    state.titles = titles;
+    renderResult({ titles: titles, body: body, tags: tags });
+    if (thumbs && thumbs.length) renderThumbs(thumbs);
+    updateBodyMeta();
+    saveDraft();
+    return true;
+  }
+
+  function bindPasteGenerationReply() {
+    var field = $('bodyInput');
+    if (!field) return;
+    field.addEventListener('paste', function (e) {
+      var clip = e.clipboardData || window.clipboardData;
+      if (!clip) return;
+      var text = clip.getData('text');
+      if (!text || text.replace(/^\s+/, '').charAt(0) !== '{') return;
+      var data = parseGenerationReply(text);
+      if (!data) return;
+      e.preventDefault();
+      if (!applyGenerationReply(data)) {
+        toast('붙여넣은 JSON 에서 본문(body)을 찾지 못했습니다.', 'bad');
+        return;
+      }
+      $('genStatus').textContent = 'Gemini 답을 불러왔습니다 — 제목 ' + (state.titles || []).length +
+        '안 · 본문 ' + num(($('bodyInput').value || '').length) + '자 · 태그 ' +
+        (($('tagsInput').value || '').split(',').filter(function (t) { return t.trim(); }).length) + '개';
+      toast('Gemini 답을 불러왔습니다. 발행 전 점검을 확인해 보세요.', 'good');
+      refreshChecklist();
+    });
   }
 
   function renderResult(r) {
@@ -4117,6 +4241,9 @@
     });
 
     $('btnGenerate').addEventListener('click', generate);
+    // v1.0.31) Gemini 웹에 붙여넣을 프롬프트 복사 + 돌아온 JSON 붙여넣기 인식
+    if ($('btnCopyPrompt')) $('btnCopyPrompt').addEventListener('click', copyPrompt);
+    bindPasteGenerationReply();
     if ($('faqMode')) {
       $('faqMode').addEventListener('change', function () {
         state.faq = faqValue();
