@@ -1,4 +1,4 @@
-/* Trader315 Blog Studio v1.0.31 — UI */
+/* Trader315 Blog Studio v1.0.32 — UI */
 (function () {
   'use strict';
 
@@ -342,7 +342,8 @@
     setBusy(btn, true, '분석 중…');
     $('kwWarnings').hidden = true;
     try {
-      var r = await api('/api/keywords', { method: 'POST', body: { keyword: kw } });
+      // v1.0.32) 글 모드도 함께 보낸다 — 검색광고에 '대장주·관련주'를 지어내 보내지 않는 근거가 된다
+      var r = await api('/api/keywords', { method: 'POST', body: { keyword: kw, mode: state.mode } });
       state.keyword = r.keyword || kw;
       state.posts = r.posts || [];
       state.total = r.total || 0;

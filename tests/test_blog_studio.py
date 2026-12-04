@@ -941,7 +941,7 @@ class TestHttpApi(TempDataCase):
         status, data = self.json_call("/api/health")
         self.assertEqual(status, 200)
         self.assertEqual(data["version"], bs.VERSION)
-        self.assertEqual(data["version"], "1.0.31")
+        self.assertEqual(data["version"], "1.0.32")
 
     def test_static_app_js_serves_thumbnail_code(self):
         status, headers, raw = self.call("/app.js")
@@ -2341,7 +2341,7 @@ class TestUiAssets(unittest.TestCase):
     def test_version_matches(self):
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.31")
+        self.assertEqual(bs.VERSION, "1.0.32")
 
 
 # ---------------------------------------------------------------------------
@@ -2458,8 +2458,14 @@ class TestKeywordRelevance(unittest.TestCase):
         flat = [h for g in groups for h in g]
         self.assertIn("바이오더마", flat)
         # v1.0.6) 시드는 공백 없이 붙여 보낸다 — 공백이 있으면 검색광고가 400 을 준다
-        for suffix in bs.KW_EXPAND_SUFFIXES:
-            self.assertIn("바이오" + suffix, flat)
+        # v1.0.32) '관련주·주가·대장주·수혜주·테마주'를 지어 붙이지 않는다.
+        #          자동완성에 실제로 있던 '바이오 관련주' 만 두 번째 묶음으로 나간다.
+        self.assertIn("바이오관련주", flat)
+        self.assertNotIn("바이오주가", flat)
+        self.assertNotIn("바이오대장주", flat)
+        self.assertNotIn("바이오테마주", flat)
+        # 자동완성이 비면 입력한 말·핵심어만 나간다 — 꼬리말을 붙인 시드가 하나도 없다
+        self.assertEqual(bs.keyword_hint_groups("바이오"), [["바이오"]])
         self.assertEqual(bs.keyword_hint_groups(""), [])
 
     def test_hint_groups_are_spaceless_for_spaced_input(self):
@@ -2565,7 +2571,8 @@ class TestKeywordsV104Api(TempDataCase):
         self.assertGreater(out["hidden_count"], 0)
         self.assertGreaterEqual(out["noise_count"], 5)
         self.assertIn("바이오 관련주 전망", out["autocomplete"])
-        self.assertIn("바이오주가", out["seeds"])
+        self.assertIn("바이오관련주전망", out["seeds"])   # 자동완성에 실제로 있던 말만
+        self.assertNotIn("바이오주가", out["seeds"])      # v1.0.32) 지어 붙이지 않는다
         self.assertEqual(out["searchad_hints"], ["바이오"])
         self.assertIsNotNone(out["rows"][0]["docs"])
 
@@ -2595,7 +2602,8 @@ class TestKeywordsV104Api(TempDataCase):
         def fake_blog(cfg, query, display=3, sort="sim"):
             return {"total": 500, "items": []}
 
-        with mock.patch.object(bs, "fetch_naver_autocomplete", return_value=[]), \
+        # v1.0.32) 두 번째 묶음은 자동완성의 주식 맥락어일 때만 생긴다
+        with mock.patch.object(bs, "fetch_naver_autocomplete", return_value=["바이오 관련주"]), \
                 mock.patch.object(bs, "fetch_keyword_tool", side_effect=fake_tool), \
                 mock.patch.object(bs, "fetch_blog_search", side_effect=fake_blog), \
                 mock.patch.object(bs, "fetch_news_search", return_value=NEWS_PAYLOAD):
@@ -2956,9 +2964,9 @@ class TestUiAssetsV105(unittest.TestCase):
         self.assertIn(".macro-grid", css)
         self.assertIn(".macro-card", css)
         self.assertIn(".macro-auto.on", css)
-        self.assertIn("v1.0.31", css)
+        self.assertIn("v1.0.32", css)
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.31", bat)
+        self.assertIn("v1.0.32", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("정책·거시 빅이슈 속보", readme)
@@ -3242,7 +3250,7 @@ class TestUiAssetsV106(unittest.TestCase):
     def test_version_label_is_current(self):
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.31")
+        self.assertEqual(bs.VERSION, "1.0.32")
 
 
 # ---------------------------------------------------------------------------
@@ -3319,12 +3327,12 @@ class TestUiAssetsV107(unittest.TestCase):
         self.assertIn(".thumb-canvas-grid", css)
         self.assertIn(".thumb-bg-drop", css)
         self.assertIn("aspect-ratio:1/1", css)
-        self.assertIn("v1.0.31", css)
+        self.assertIn("v1.0.32", css)
         html = self.read("index.html")
         self.assertIn("v" + bs.VERSION, html)
-        self.assertEqual(bs.VERSION, "1.0.31")
+        self.assertEqual(bs.VERSION, "1.0.32")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.31", bat)
+        self.assertIn("v1.0.32", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("내 차트 배경 얹기", readme)
@@ -4078,7 +4086,7 @@ class TestLinkMapHttp(unittest.TestCase):
     def test_health_is_current_version(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.31")
+        self.assertEqual(data["version"], "1.0.32")
 
     def test_linkmap_get_and_status(self):
         status, data = self.call("/api/linkmap")
@@ -4145,9 +4153,9 @@ class TestUiAssetsV108(unittest.TestCase):
         css = self.read("style.css")
         for token in (".card.linkmap", ".lm-pbar", ".lm-card", ".lm-badge.orphan", ".lm-box"):
             self.assertIn(token, css)
-        self.assertIn("v1.0.31", css)
+        self.assertIn("v1.0.32", css)
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.31", bat)
+        self.assertIn("v1.0.32", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.15", readme)
         self.assertIn("내부 링크 지도", readme)
@@ -4596,7 +4604,7 @@ class TestFactApiV1010(unittest.TestCase):
     def test_health_is_1_0_10(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.31")
+        self.assertEqual(data["version"], "1.0.32")
 
     def test_verify_facts_endpoint(self):
         quote = fact_quote()
@@ -5675,13 +5683,13 @@ class TestReleaseV1014(unittest.TestCase):
     """v1.0.14) 버전 표기가 앱·화면·README·bat 에 모두 같게 박혔는지."""
 
     def test_version_is_bumped_everywhere(self):
-        self.assertEqual(bs.VERSION, "1.0.31")
+        self.assertEqual(bs.VERSION, "1.0.32")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.31", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.32", (ROOT / "web" / name).read_text(encoding="utf-8"))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.31", bat)
+        self.assertIn("v1.0.32", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.32", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
         self.assertIn("## 14. v1.0.16 변경 내용", readme)
         self.assertIn("## 15. v1.0.15 변경 내용", readme)
@@ -6194,10 +6202,10 @@ class TestUiAssetsV1014(unittest.TestCase):
         esprima.parseScript(self.read("app.js"))
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.31")
-        self.assertIn("v1.0.31", self.read("index.html"))
-        self.assertIn("v1.0.31", self.read("app.js"))
-        self.assertIn("v1.0.31", self.read("style.css"))
+        self.assertEqual(bs.VERSION, "1.0.32")
+        self.assertIn("v1.0.32", self.read("index.html"))
+        self.assertIn("v1.0.32", self.read("app.js"))
+        self.assertIn("v1.0.32", self.read("style.css"))
 
 
 # ---------------------------------------------------------------------------
@@ -7334,13 +7342,13 @@ class TestPolishUiV1016(unittest.TestCase):
         self.assertIn("renderChecklist(r.checklist", js)
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.31")
+        self.assertEqual(bs.VERSION, "1.0.32")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.31", self.read(name))
+            self.assertIn("v1.0.32", self.read(name))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.31", bat)
+        self.assertIn("v1.0.32", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.32", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
 
 
@@ -7859,11 +7867,11 @@ class TestNumberedNaverHtmlV1017(unittest.TestCase):
 
 class TestReleaseV1017(unittest.TestCase):
     def test_version_is_1_0_17(self):
-        self.assertEqual(bs.VERSION, "1.0.31")
+        self.assertEqual(bs.VERSION, "1.0.32")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.31", bat)
+        self.assertIn("v1.0.32", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.32", readme)
         self.assertIn("## 13. v1.0.17 변경 내용", readme)
 
     def test_readme_keeps_old_changelog(self):
@@ -8700,7 +8708,7 @@ class TestUiModeWiringV1019(unittest.TestCase):
         html = self.read("index.html")
         for needle in ('id="modeTheme"', 'id="modeGeneral"', 'data-mode="theme"', 'data-mode="general"',
                        'id="modeGuide"', 'id="modeFormat"', 'id="migrateBar"', "🔥 테마·관련주 글",
-                       "📝 일반 경제·투자 글", "v1.0.31"):
+                       "📝 일반 경제·투자 글", "v1.0.32"):
             self.assertIn(needle, html)
 
     def test_app_js_wires_mode_and_pinned_editor(self):
@@ -8713,7 +8721,7 @@ class TestUiModeWiringV1019(unittest.TestCase):
 
     def test_css_has_mode_styles(self):
         css = self.read("style.css")
-        for rule in (".mode-switch", ".mode-btn.on", ".mode-guide", ".notice.migrate", "v1.0.31"):
+        for rule in (".mode-switch", ".mode-btn.on", ".mode-guide", ".notice.migrate", "v1.0.32"):
             self.assertIn(rule, css)
 
 
@@ -8729,7 +8737,7 @@ def _strip_hrefs(html):
 
 class TestReleaseV1020(unittest.TestCase):
     def test_version_is_1_0_20(self):
-        self.assertEqual(bs.VERSION, "1.0.31")
+        self.assertEqual(bs.VERSION, "1.0.32")
 
     def test_pinned_box_is_one_cell_table(self):
         html = bs.md_to_naver(bs.compose_markdown("제목", [], _theme_body(with_box=True)))["html"]
@@ -8896,7 +8904,7 @@ class TestPinnedBoxHttpV1020(unittest.TestCase):
     def test_health_reports_1_0_20(self):
         status, data = self.call("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "1.0.31")
+        self.assertEqual(data["version"], "1.0.32")
 
     def test_to_naver_html_renders_pinned_table(self):
         markdown = bs.compose_markdown("핵융합 관련주", [], _theme_body(with_box=True))
@@ -8920,12 +8928,12 @@ class TestReleaseV1021(TempDataCase):
     def test_version_everywhere(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8")
-        self.assertEqual(bs.VERSION, "1.0.31")
-        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
+        self.assertEqual(bs.VERSION, "1.0.32")
+        self.assertIn("# Trader315 Blog Studio v1.0.32", readme)
         self.assertIn("## 9. v1.0.21 변경 내용", readme)
-        self.assertIn("v1.0.31", bat)
+        self.assertIn("v1.0.32", bat)
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.31", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.32", (ROOT / "web" / name).read_text(encoding="utf-8"))
 
     def test_env_example_num_grounding_by_default(self):
         example = (ROOT / ".env.example").read_text(encoding="utf-8")
@@ -8999,13 +9007,13 @@ class TestReleaseV1022(unittest.TestCase):
         return float(m.group(1))
 
     def test_version_everywhere(self):
-        self.assertEqual(bs.VERSION, "1.0.31")
+        self.assertEqual(bs.VERSION, "1.0.32")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.31", self.read(name))
+            self.assertIn("v1.0.32", self.read(name))
         bat = (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8", errors="replace")
-        self.assertIn("v1.0.31", bat)
+        self.assertIn("v1.0.32", bat)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.32", readme)
         self.assertIn("## 8-2. v1.0.29 변경 내용", readme)
         self.assertIn("## 8-9. v1.0.22 변경 내용", readme)
         self.assertIn("## 9. v1.0.21 변경 내용", readme)
@@ -9468,16 +9476,16 @@ class TestReleaseV1023(unittest.TestCase):
         return (ROOT / name).read_text(encoding="utf-8")
 
     def test_version_strings(self):
-        self.assertEqual(bs.VERSION, "1.0.31")
-        self.assertEqual(self.read("VERSION").strip(), "1.0.31")
-        self.assertEqual(au.local_version(ROOT), "1.0.31")
+        self.assertEqual(bs.VERSION, "1.0.32")
+        self.assertEqual(self.read("VERSION").strip(), "1.0.32")
+        self.assertEqual(au.local_version(ROOT), "1.0.32")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.31", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.32", (ROOT / "web" / name).read_text(encoding="utf-8"))
         bat = self.read("start_blog_studio.bat")
-        self.assertIn("v1.0.31", bat)
+        self.assertIn("v1.0.32", bat)
         readme = self.read("README.md")
-        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
-        self.assertIn("## 8. v1.0.31 변경 내용", readme)
+        self.assertIn("# Trader315 Blog Studio v1.0.32", readme)
+        self.assertIn("## 8. v1.0.32 변경 내용", readme)
         self.assertIn("## 8-2. v1.0.29 변경 내용", readme)
         self.assertIn("## 8-7. v1.0.24 변경 내용", readme)
         self.assertIn("## 8-8. v1.0.23 변경 내용", readme)
@@ -9494,7 +9502,7 @@ class TestReleaseV1023(unittest.TestCase):
     def test_health_reports_new_version(self):
         self.assertEqual(bs.APP_NAME, "Trader315 Blog Studio")
         body = json.dumps({"ok": True, "app": bs.APP_NAME, "version": bs.VERSION})
-        self.assertIn('"version": "1.0.31"', body)
+        self.assertIn('"version": "1.0.32"', body)
 
 
 # ---------------------------------------------------------------------------
@@ -9552,7 +9560,7 @@ class TestBatLineEndingsV1025(unittest.TestCase):
         # 업데이트 실패로 스튜디오 실행이 끊기면 안 된다
         between = text[text.index("python auto_update.py"):text.index("python blog_studio.py")]
         self.assertNotIn("exit /b", between)
-        self.assertIn("v1.0.31", text)
+        self.assertIn("v1.0.32", text)
         self.assertIn("chcp 65001", text)
 
     def test_start_bat_still_has_python_check_and_error(self):
@@ -10037,13 +10045,13 @@ class TestGroqV1026(TempDataCase):
 
     def test_release_version_and_docs(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertEqual(bs.VERSION, "1.0.31")
-        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.31")
+        self.assertEqual(bs.VERSION, "1.0.32")
+        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.32")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.31", (ROOT / "web" / name).read_text(encoding="utf-8"))
-        self.assertIn("v1.0.31", (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8"))
-        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
-        self.assertIn("## 8. v1.0.31 변경 내용", readme)
+            self.assertIn("v1.0.32", (ROOT / "web" / name).read_text(encoding="utf-8"))
+        self.assertIn("v1.0.32", (ROOT / "start_blog_studio.bat").read_text(encoding="utf-8"))
+        self.assertIn("# Trader315 Blog Studio v1.0.32", readme)
+        self.assertIn("## 8. v1.0.32 변경 내용", readme)
         self.assertIn("Groq", readme)
         example = (ROOT / ".env.example").read_text(encoding="utf-8")
         self.assertIn("AI_PROVIDER=", example)
@@ -10227,14 +10235,14 @@ class TestGlobalDataWipeGuardV1027(TempDataCase):
 
     def test_release_version_and_docs(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertEqual(bs.VERSION, "1.0.31")
-        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.31")
+        self.assertEqual(bs.VERSION, "1.0.32")
+        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "1.0.32")
         for name in ("index.html", "app.js", "style.css"):
-            self.assertIn("v1.0.31", (ROOT / "web" / name).read_text(encoding="utf-8"))
+            self.assertIn("v1.0.32", (ROOT / "web" / name).read_text(encoding="utf-8"))
         for bat in ("start_blog_studio.bat", "Trader315_블로그_스튜디오.bat"):
-            self.assertIn("v1.0.31", (ROOT / bat).read_text(encoding="utf-8"))
-        self.assertIn("# Trader315 Blog Studio v1.0.31", readme)
-        self.assertIn("## 8. v1.0.31 변경 내용", readme)
+            self.assertIn("v1.0.32", (ROOT / bat).read_text(encoding="utf-8"))
+        self.assertIn("# Trader315 Blog Studio v1.0.32", readme)
+        self.assertIn("## 8. v1.0.32 변경 내용", readme)
         self.assertIn("~/.trader315", readme)
 
 
@@ -11169,3 +11177,332 @@ class TestUiAssetsV1031(unittest.TestCase):
         self.assertTrue(result["meta"])
         self.assertTrue(result["saved"])
         self.assertTrue(result["empty_body_refused"])
+
+
+# ---------------------------------------------------------------------------
+# v1.0.32) 억지 대장주 조합 차단 — '워런버핏별세대장주' 류 생성·추천 금지
+#   증상: '워런버핏 별세' 를 분석하면 검색광고에 '워런버핏별세대장주'·'워런버핏별세테마주' 를
+#   그대로 보내고, 돌아온 검색량 0~수십짜리 조합이 표·추천 키워드에 올라왔다.
+# ---------------------------------------------------------------------------
+
+# v1.0.32) 다섯 가지 실제 입력 — 화면에서 실제로 넣어 본 말들
+V1032_INPUTS = (
+    "워런버핏 별세",
+    "미국 무역법 301조",
+    "종부세 1주택자 공제 14억",
+    "지역화폐 7조원",
+    "전력설비 관련주",
+)
+# v1.0.32) 이 말들 뒤에 붙으면 실제 검색어가 아니라 조합이 되는 꼬리말
+V1032_SUFFIXES = ("대장주", "테마주", "관련주", "수혜주")
+
+
+def _v1032_flat(groups):
+    return [hint for group in groups for hint in group]
+
+
+def _v1032_bad_compounds(texts, keyword="", allowed=()):
+    """입력한 말 + 주식 꼬리말로 **지어낸** 조합만 골라낸다 (자동완성에 있던 말은 제외)."""
+    stems = [re.sub(r"\s+", "", keyword).lower()]
+    stems.extend(re.sub(r"\s+", "", core).lower() for core in bs.keyword_seed_cores(keyword))
+    allowed_norm = {re.sub(r"\s+", "", str(a)).lower() for a in allowed}
+    bad = []
+    typed = re.sub(r"\s+", "", keyword).lower()
+    for text in texts:
+        token = re.sub(r"\s+", "", str(text or ""))
+        low = token.lower()
+        if typed and low == typed:
+            continue   # 사용자가 친 말 그대로는 조합이 아니다
+        for suffix in bs.KW_EXPAND_SUFFIXES:
+            if not low.endswith(suffix) or len(low) <= len(suffix):
+                continue
+            if low in allowed_norm:
+                continue
+            if low[: -len(suffix)] in [s for s in stems if s]:
+                bad.append(token)
+    return bad
+
+
+class TestHintGroupsV1032(unittest.TestCase):
+    """v1.0.32) '관련주·주가·대장주·수혜주·테마주' 를 기계적으로 붙이지 않는다."""
+
+    def test_general_inputs_never_get_stock_suffixes(self):
+        for keyword in ("워런버핏 별세", "미국 무역법 301조", "종부세 1주택자 공제 14억"):
+            for mode in (None, "theme", "general"):
+                groups = bs.keyword_hint_groups(keyword, [], mode)
+                flat = _v1032_flat(groups)
+                self.assertTrue(flat, keyword)
+                self.assertEqual(_v1032_bad_compounds(flat, keyword), [], (keyword, mode, flat))
+                for suffix in V1032_SUFFIXES:
+                    self.assertFalse(
+                        any(h.endswith(suffix) for h in flat), (keyword, mode, flat)
+                    )
+
+    def test_wb_obituary_hints_are_just_the_words_typed(self):
+        self.assertEqual(
+            bs.keyword_hint_groups("워런버핏 별세"),
+            [["워런버핏별세", "워런버핏", "별세"]],
+        )
+        for mode in ("theme", "general"):
+            self.assertEqual(
+                bs.keyword_hint_groups("워런버핏 별세", [], mode),
+                [["워런버핏별세", "워런버핏", "별세"]],
+            )
+
+    def test_tax_phrase_is_not_expanded(self):
+        flat = _v1032_flat(bs.keyword_hint_groups("종부세 1주택자 공제 14억", [], "theme"))
+        self.assertIn("종부세1주택자공제14억", flat)
+        self.assertEqual(_v1032_bad_compounds(flat, "종부세 1주택자 공제 14억"), [])
+
+    def test_theme_subject_uses_only_real_autocomplete(self):
+        autos = ["전력설비 관련주", "전력설비 대장주", "변압기 관련주"]
+        flat = _v1032_flat(bs.keyword_hint_groups("전력설비 관련주", autos, "theme"))
+        self.assertIn("전력설비", flat)                 # 핵심어
+        self.assertIn("전력설비관련주", flat)            # 입력한 말 그대로(공백 제거)
+        self.assertIn("변압기관련주", flat)              # 네이버 자동완성에 실제로 있던 말
+        # 자동완성에 없던 꼬리말 조합은 만들지 않는다
+        self.assertEqual(_v1032_bad_compounds(flat, "전력설비 관련주", allowed=autos), [])
+
+    def test_short_theme_word_sends_only_itself(self):
+        self.assertEqual(bs.keyword_hint_groups("지역화폐", [], "theme"), [["지역화폐"]])
+        self.assertEqual(
+            bs.keyword_hint_groups("지역화폐 7조원", [], "theme")[0],
+            ["지역화폐7조원", "지역화폐", "7조원"],
+        )
+        flat = _v1032_flat(bs.keyword_hint_groups("지역화폐 7조원", [], "theme"))
+        for suffix in V1032_SUFFIXES:
+            self.assertFalse(any(h.endswith(suffix) for h in flat), flat)
+
+    def test_keyword_hint_groups_keeps_old_signature(self):
+        # 예전 호출(모드 없이)도 그대로 동작한다 — 확장만 사라졌다
+        self.assertEqual(bs.keyword_hint_groups("바이오"), [["바이오"]])
+        self.assertEqual(bs.keyword_hint_groups("", ["바이오 관련주"]), [])
+
+
+class TestStockSuffixHelpersV1032(unittest.TestCase):
+    def test_stock_suffix_detection(self):
+        self.assertEqual(bs.keyword_stock_suffix("워런버핏별세대장주"), "대장주")
+        self.assertEqual(bs.keyword_stock_suffix("바이오 관련주"), "관련주")
+        self.assertEqual(bs.keyword_stock_suffix("대장주"), "")
+        self.assertEqual(bs.keyword_stock_suffix("전력설비"), "")
+
+    def test_topic_without_stock_meaning(self):
+        self.assertEqual(bs.keyword_stock_suffix_noise("워런버핏 별세"), "별세")
+        self.assertEqual(bs.keyword_stock_suffix_noise("종부세 1주택자 공제 14억"), "공제")
+        self.assertEqual(bs.keyword_stock_suffix_noise("미국 무역법 301조"), "무역법")
+        self.assertEqual(bs.keyword_stock_suffix_noise("전력설비 관련주"), "")
+        self.assertEqual(bs.keyword_stock_suffix_noise("지역화폐"), "")
+
+    def test_synthetic_hint_detection(self):
+        self.assertTrue(bs.keyword_synthetic_hint("워런버핏별세대장주", "워런버핏 별세"))
+        self.assertTrue(bs.keyword_synthetic_hint("종부세1주택자공제14억대장주", "종부세 1주택자 공제 14억"))
+        self.assertFalse(bs.keyword_synthetic_hint("바이오 관련주", "바이오", ["바이오 관련주"]))
+        self.assertFalse(bs.keyword_synthetic_hint("삼성바이오로직스", "바이오"))
+
+
+class TestRankV1032(unittest.TestCase):
+    def test_tiny_synthetic_row_is_hidden(self):
+        rows = bs.parse_keyword_tool(
+            {"keywordList": [_kw("워런버핏별세대장주", 10, 20), _kw("워런버핏 명언", 300, 500)]}
+        )
+        ranked = bs.rank_keyword_rows(rows, "워런버핏 별세", autocomplete=[])
+        shown = [r["keyword"] for r in ranked["rows"]]
+        hidden = {r["keyword"]: r for r in ranked["hidden"]}
+        self.assertNotIn("워런버핏별세대장주", shown)
+        self.assertIn("워런버핏별세대장주", hidden)
+        self.assertEqual(hidden["워런버핏별세대장주"]["match"], "억지 조합")
+        self.assertIn("워런버핏 명언", shown)
+
+    def test_big_volume_synthetic_still_labelled_but_natural_row_survives(self):
+        # 검색량이 큰 자동완성 말은 '억지 조합' 이 아니다
+        rows = bs.parse_keyword_tool({"keywordList": [_kw("바이오 관련주", 800, 1200)]})
+        ranked = bs.rank_keyword_rows(rows, "바이오", autocomplete=["바이오 관련주"])
+        self.assertEqual([r["keyword"] for r in ranked["rows"]], ["바이오 관련주"])
+
+    def test_stock_suffix_rows_hidden_on_general_topic(self):
+        rows = bs.parse_keyword_tool(
+            {
+                "keywordList": [
+                    _kw("워런버핏 관련주", 3000, 4000),
+                    _kw("워런버핏 명언", 300, 500),
+                ]
+            }
+        )
+        ranked = bs.rank_keyword_rows(rows, "워런버핏 별세", autocomplete=[])
+        shown = [r["keyword"] for r in ranked["rows"]]
+        self.assertNotIn("워런버핏 관련주", shown)
+        self.assertIn("워런버핏 명언", shown)
+        hidden = {r["keyword"]: r for r in ranked["hidden"]}
+        self.assertEqual(hidden["워런버핏 관련주"]["match"], "주제 무관(주식 꼬리말)")
+        self.assertEqual(ranked["stock_offtopic"], "별세")
+
+    def test_theme_topic_keeps_stock_suffix_rows(self):
+        rows = bs.parse_keyword_tool(
+            {"keywordList": [_kw("전력설비 관련주", 1200, 2000), _kw("전력설비 수주", 400, 800)]}
+        )
+        ranked = bs.rank_keyword_rows(rows, "전력설비 관련주")
+        shown = [r["keyword"] for r in ranked["rows"]]
+        self.assertIn("전력설비 관련주", shown)
+        self.assertIn("전력설비 수주", shown)
+        self.assertEqual(ranked["stock_offtopic"], "")
+
+
+class TestRecommendV1032(unittest.TestCase):
+    def _rows(self, synth_volume=30):
+        return [
+            {"keyword": "워런버핏별세대장주", "total": synth_volume, "competition": "낮음",
+             "docs": 30, "ratio": 1.0, "tier": 0, "topic_hit": True},
+            {"keyword": "워런버핏 별세", "total": 2400, "competition": "중간",
+             "docs": 5000, "ratio": 2.1, "tier": 0, "topic_hit": True},
+            {"keyword": "워런버핏 관련주", "total": 3000, "competition": "낮음",
+             "docs": 900, "ratio": 0.3, "tier": 0, "topic_hit": True},
+            {"keyword": "워런버핏 명언", "total": 800, "competition": "낮음",
+             "docs": 1200, "ratio": 1.5, "tier": 0, "topic_hit": True},
+        ]
+
+    def test_synthetic_compound_never_recommended(self):
+        pick = bs.recommend_keyword(
+            self._rows(), "워런버핏 별세", ["워런버핏", "별세"], autocomplete=[]
+        )
+        self.assertNotIn("대장주", pick["keyword"])
+        self.assertNotIn("관련주", pick["keyword"])
+        self.assertEqual(pick["keyword"], "워런버핏 명언")
+        self.assertFalse(pick["fallback"])
+
+    def test_synthetic_compound_rejected_even_with_volume(self):
+        pick = bs.recommend_keyword(
+            self._rows(9000), "워런버핏 별세", ["워런버핏", "별세"], autocomplete=[]
+        )
+        self.assertNotIn("대장주", pick["keyword"])
+
+    def test_tiny_stock_suffix_echo_is_skipped(self):
+        rows = [
+            {"keyword": "지역화폐대장주", "total": 30, "competition": "낮음",
+             "docs": 10, "ratio": 0.3, "tier": 0, "topic_hit": True},
+            {"keyword": "지역화폐 사용처", "total": 900, "competition": "낮음",
+             "docs": 900, "ratio": 1.0, "tier": 1, "topic_hit": True},
+        ]
+        pick = bs.recommend_keyword(rows, "지역화폐", ["지역화폐"], autocomplete=[])
+        self.assertEqual(pick["keyword"], "지역화폐 사용처")
+
+    def test_theme_keyword_still_recommends_real_longtail(self):
+        rows = [
+            {"keyword": "전력설비 관련주", "total": 1200, "competition": "낮음",
+             "docs": 2400, "ratio": 2.0, "tier": 0, "topic_hit": True},
+            {"keyword": "전력설비 수주", "total": 900, "competition": "낮음",
+             "docs": 900, "ratio": 1.0, "tier": 1, "topic_hit": True},
+            {"keyword": "전력설비", "total": 5000, "competition": "높음",
+             "docs": 50000, "ratio": 10.0, "tier": 1, "topic_hit": True},
+        ]
+        pick = bs.recommend_keyword(rows, "전력설비 관련주", ["전력설비"], autocomplete=[])
+        self.assertEqual(pick["keyword"], "전력설비 수주")
+        self.assertFalse(pick["fallback"])
+
+
+class TestKeywordsV1032Api(TempDataCase):
+    """화면과 같은 경로(/api/keywords)로 다섯 입력을 끝까지 돌려 본다.
+
+    검색광고 모의 응답은 **실제 동작을 그대로 흉내** 낸다 — 보낸 hint 를 검색량 10~20 으로
+    되돌려준다. 예전에는 여기에 '워런버핏별세대장주' 가 그대로 올라왔다.
+    """
+
+    def _keys(self):
+        bs.update_config({
+            "searchad": {"customer_id": "123", "access_license": "L", "secret_key": "S"},
+            "naver_open": {"client_id": "c", "client_secret": "s"},
+        })
+
+    def _run(self, keyword, mode=None, autocomplete=()):
+        calls = []
+
+        def fake_tool(cfg, hints):
+            calls.append(hints)
+            rows = [_kw(h, 10, 20) for h in str(hints).split(",") if h.strip()]
+            return {"keywordList": rows}
+
+        def fake_blog(cfg, query, display=3, sort="sim"):
+            return {"total": 500, "items": []}
+
+        body = {"keyword": keyword}
+        if mode:
+            body["mode"] = mode
+        with mock.patch.object(bs, "fetch_naver_autocomplete", return_value=list(autocomplete)), \
+                mock.patch.object(bs, "fetch_keyword_tool", side_effect=fake_tool), \
+                mock.patch.object(bs, "fetch_blog_search", side_effect=fake_blog), \
+                mock.patch.object(bs, "fetch_news_search", return_value=NEWS_PAYLOAD):
+            out = bs.api_keywords(body)
+        return out, calls
+
+    def test_five_real_inputs_have_zero_synthetic_compounds(self):
+        self._keys()
+        for keyword in V1032_INPUTS:
+            for mode in ("theme", "general"):
+                out, calls = self._run(keyword, mode=mode)
+                sent = [token for call in calls for token in str(call).split(",")]
+                # 1) 검색광고에 보낸 말
+                self.assertEqual(_v1032_bad_compounds(sent, keyword), [], (keyword, mode, sent))
+                for token in sent:
+                    for suffix in V1032_SUFFIXES:
+                        self.assertFalse(
+                            token.endswith(suffix) and re.sub(r"\s+", "", token) !=
+                            re.sub(r"\s+", "", keyword),
+                            (keyword, mode, token),
+                        )
+                # 2) 화면에 보이는 씨드
+                self.assertEqual(_v1032_bad_compounds(out["seeds"], keyword), [], (keyword, mode))
+                # 3) 세부키워드 표
+                shown = [row["keyword"] for row in out["rows"]]
+                self.assertEqual(_v1032_bad_compounds(shown, keyword), [], (keyword, mode, shown))
+                for row in out["rows"]:
+                    self.assertNotEqual(row.get("match"), "억지 조합")
+                # 4) 추천 키워드
+                rec = out["recommended_keyword"]
+                self.assertEqual(_v1032_bad_compounds([rec], keyword), [], (keyword, mode, rec))
+                self.assertNotIn("대장주", rec)
+                # 5) 발행 전 점검 — 추천/입력 키워드가 제목 앞부분에 그대로 들어간다
+                title = (rec or keyword) + " 정리, 지금 확인할 세 가지"
+                check = bs.prepublish_check(title, "첫 문단입니다.\n\n둘째 문단입니다.", rec or keyword)
+                front = [item for item in check["items"] if item["key"] == "keyword_front"][0]
+                self.assertTrue(front["ok"], (keyword, mode, rec, front))
+
+    def test_mode_is_echoed_and_row_count_matches_sent_hints(self):
+        self._keys()
+        out, calls = self._run("지역화폐 7조원", mode="theme")
+        self.assertEqual(out["mode"], "theme")
+        self.assertEqual(len(out["rows"]), sum(len(str(c).split(",")) for c in calls))
+        self.assertEqual(out["recommended_keyword"], "지역화폐 7조원")
+        self.assertTrue(out["recommended"]["fallback"])
+
+    def test_theme_analysis_with_real_autocomplete_still_finds_longtail(self):
+        self._keys()
+        keyword = "전력설비 관련주"
+        payload = {
+            "keywordList": [
+                _kw("전력설비 관련주", 1200, 2000, "낮음"),
+                _kw("전력설비 수주", 400, 800, "낮음"),
+                _kw("전력설비대장주", 30, 40, "낮음"),
+            ]
+        }
+
+        def fake_tool(cfg, hints):
+            return payload
+
+        def fake_blog(cfg, query, display=3, sort="sim"):
+            return {"total": 900, "items": []}
+
+        with mock.patch.object(bs, "fetch_naver_autocomplete", return_value=["전력설비 관련주"]), \
+                mock.patch.object(bs, "fetch_keyword_tool", side_effect=fake_tool), \
+                mock.patch.object(bs, "fetch_blog_search", side_effect=fake_blog), \
+                mock.patch.object(bs, "fetch_news_search", return_value=NEWS_PAYLOAD):
+            out = bs.api_keywords({"keyword": keyword, "mode": "theme"})
+        shown = [row["keyword"] for row in out["rows"]]
+        self.assertIn("전력설비 수주", shown)
+        self.assertNotIn("전력설비대장주", shown)      # 검색량 30 = 억지 조합
+        self.assertEqual(out["recommended_keyword"], "전력설비 수주")
+
+    def test_health_and_version_are_v1032(self):
+        self.assertEqual(bs.VERSION, "1.0.32")
+        self.assertEqual(
+            (Path(bs.__file__).resolve().parent / "VERSION").read_text(encoding="utf-8").strip(),
+            "1.0.32",
+        )

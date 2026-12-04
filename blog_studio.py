@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Trader315 Blog Studio v1.0.31
+Trader315 Blog Studio v1.0.32
 ===========================
 네이버 블로그(blog.naver.com/trader315) 전용 로컬 원고 스튜디오.
 
@@ -304,6 +304,17 @@ Trader315 Blog Studio v1.0.31
    화면은 [AI 원고 생성] 아래 **[📋 Gemini용 프롬프트 복사]** 로 클립보드에 넣고,
    Gemini 웹(@trader315-blog-writer)의 답(JSON 또는 ```json 코드블록)을 **본문 칸에 붙여넣으면**
    제목·본문·태그·썸네일로 자동으로 나뉘어 들어갑니다.
+43) 억지 대장주 조합 차단 (v1.0.32) : '워런버핏 별세' 를 분석하면 검색광고에 '워런버핏별세대장주'·
+   '워런버핏별세테마주' 를 **그대로 보내고**, 검색광고가 그 말을 다시 돌려주니 검색량 0~수십짜리
+   조합이 표·추천 키워드·발행 전 점검 제목까지 올라왔습니다.
+   - `keyword_hint_groups()` 는 이제 '관련주·주가·대장주·수혜주·테마주' 를 **절대 붙이지 않습니다**.
+     보내는 것은 (1) 사용자가 입력한 말 + 핵심어 + 네이버 자동완성 일반어, (2) 자동완성 중
+     주식 맥락어뿐입니다. 주식 꼬리말은 사용자가 직접 붙입니다.
+   - `keyword_stock_suffix_noise()` : 별세·명언·뜻·공제·세법·연금·법령·금리·환율 같은
+     인물·세금·법령·거시 주제에서는 '…대장주/관련주' 를 뜻 없는 꼬리말로 보고 표에서 숨깁니다.
+   - `keyword_synthetic_hint()` : 입력한 말에 꼬리말을 붙여 만든 조합(검색량 100 미만,
+     자동완성에 없던 말)은 표에 '억지 조합' 으로 숨기고 `recommend_keyword()` 는 절대 고르지 않습니다.
+   - `/api/keywords` 는 화면이 보내는 글 모드(`mode`)를 함께 받아 응답에 돌려줍니다(AI 호출 0회).
 """
 
 from __future__ import annotations
@@ -332,7 +343,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Trader315 Blog Studio"
-VERSION = "1.0.31"
+VERSION = "1.0.32"
 DEFAULT_PORT = 8766
 KST = timezone(timedelta(hours=9))
 USER_AGENT = (
@@ -2174,6 +2185,23 @@ KW_PURE_GENERIC = set(KW_STRONG_TERMS) | {
     "관련주", "대장주", "수혜주", "테마주", "주가", "주식", "종목", "특징주",
 }
 
+# v1.0.32) 주식 꼬리말(KW_EXPAND_SUFFIXES)이 붙은 말을 추천·표에 올릴 최소 검색량.
+#  검색광고는 보낸 hint 를 검색량 0~수십으로 그대로 돌려주므로, 이보다 작으면
+#  사람이 실제로 검색하는 말이 아니라 우리가 만든 조합으로 본다.
+KW_STOCK_SUFFIX_MIN_VOLUME = 100
+
+# v1.0.32) '대장주·관련주' 꼬리말이 뜻이 없는 주제 — 인물·사전·세금·법령·거시.
+#  '워런버핏 별세 대장주'·'종부세 공제 대장주' 는 검색어가 아니라 억지 조합이다.
+KW_NO_STOCK_TOPIC = (
+    "별세", "사망", "타계", "부고", "장례", "명언", "어록", "일화", "프로필",
+    "나이", "재산", "순자산", "뜻", "의미", "유래", "어원", "계산", "계산기",
+    "공제", "세액공제", "소득공제", "세법", "세금", "종부세", "재산세", "양도세",
+    "상속세", "증여세", "부가세", "취득세", "등록세", "연말정산", "연금", "IRP",
+    "ISA", "퇴직금", "실업급여", "건강보험", "법안", "개정", "시행령", "시행규칙",
+    "규제", "관세", "무역법", "301조", "232조", "금리", "환율", "물가",
+    "소비자물가", "GDP", "고용", "실업률", "경기침체",
+)
+
 
 def _kw_term_hit(text, term):
     """영문 약어(ETF·PER)는 단어 경계로, 한글은 포함 여부로 본다. (AIDC ≠ AI)"""
@@ -2231,6 +2259,49 @@ def fetch_naver_autocomplete(keyword, timeout=6, limit=20):
     url = NAVER_AC_HOST + "?" + urllib.parse.urlencode(params)
     data, _ = http_json(url, headers=NAVER_AC_HEADERS, timeout=timeout)
     return parse_naver_autocomplete(data)[: max(1, int(limit or 20))]
+
+
+def keyword_stock_suffix(kw):
+    """'…대장주/관련주/테마주/수혜주/주가' 로 끝나면 그 꼬리말을 돌려준다 (v1.0.32)."""
+    text = re.sub(r"\s+", "", str(kw or "")).lower()
+    for suffix in KW_EXPAND_SUFFIXES:
+        if len(text) > len(suffix) and text.endswith(suffix):
+            return suffix
+    return ""
+
+
+def keyword_stock_suffix_noise(keyword):
+    """이 주제에 '대장주·관련주' 꼬리말이 어울리지 않으면 그 이유 단어 (v1.0.32).
+
+    '워런버핏 별세'·'종부세 1주택자 공제 14억' 처럼 인물·세금·법령·거시 주제에서는
+    '…대장주' 가 실제 검색어가 아니라 억지 조합이다. '' 이면 이 주제엔 꼬리말이 어울린다.
+    """
+    text = str(keyword or "")
+    if not text:
+        return ""
+    for term in KW_NO_STOCK_TOPIC:
+        if _kw_term_hit(text, term):
+            return term
+    return ""
+
+
+def keyword_synthetic_hint(kw, keyword="", autocomplete=None):
+    """입력한 말에 주식 꼬리말을 기계적으로 붙여 만든 말인지 (v1.0.32).
+
+    '워런버핏 별세' → '워런버핏별세대장주'  True
+    '바이오 관련주'  (네이버 자동완성에 실제로 있던 말)  False
+    """
+    text = re.sub(r"\s+", "", str(kw or "")).lower()
+    suffix = keyword_stock_suffix(text)
+    if not suffix:
+        return False
+    for item in autocomplete or []:
+        if re.sub(r"\s+", "", str(item or "")).lower() == text:
+            return False   # 네이버가 실제로 제안한 말이면 억지 조합이 아니다
+    stem = text[: -len(suffix)]
+    stems = [re.sub(r"\s+", "", str(keyword or "")).lower()]
+    stems.extend(re.sub(r"\s+", "", c).lower() for c in keyword_seed_cores(keyword))
+    return stem in [s for s in stems if s]
 
 
 def keyword_seed_cores(keyword):
@@ -2391,7 +2462,7 @@ def _kw_is_generic_tail(residual):
     return rest == ""
 
 
-def rank_keyword_rows(rows, keyword, limit=40):
+def rank_keyword_rows(rows, keyword, limit=40, autocomplete=None):
     """세부키워드를 관련도 우선으로 정렬하고 노이즈·무관어는 숨긴다.
 
     - 1순위: 주제어 + 주식/경제 맥락 (바이오 관련주)
@@ -2404,20 +2475,35 @@ def rank_keyword_rows(rows, keyword, limit=40):
     (`keyword_topic_words`)가 들어 있지 않은 키워드는 **숨깁니다**. 주제어가 붙은
     키워드가 하나도 남지 않을 때만(신조어·브랜드) 검색량 높은 연관어로 표를 채웁니다.
 
-    반환: {rows, hidden, cores, topics, hidden_count, noise_count, off_topic_count}
+    v1.0.32) 입력한 말에 '대장주·관련주'를 기계적으로 붙인 조합이 검색량 0~수십으로
+    되돌아온 행은 표에 올리지 않고('억지 조합'), 인물·세금·법령·거시 주제에서는
+    주식 꼬리말이 붙은 행을 아예 숨깁니다('주제 무관(주식 꼬리말)').
+
+    반환: {rows, hidden, cores, topics, hidden_count, noise_count, off_topic_count,
+          stock_offtopic}
     """
     cores = keyword_seed_cores(keyword)
     seed_key = cores[0] if cores else str(keyword or "")
     topics = keyword_topic_words(keyword)   # v1.0.29) 주제어(일반 꼬리말 제거)
+    stock_offtopic = keyword_stock_suffix_noise(keyword)   # v1.0.32) '' 이면 꼬리말이 어울리는 주제
     shown, hidden = [], []
     for raw in rows or []:
         row = dict(raw)
         text = str(row.get("keyword") or "")
         noise = keyword_noise_hit(text, seed_key)
         info = keyword_match(text, cores)
-        row["tier"] = 4 if noise else info["tier"]
-        row["match"] = KW_TIER_LABELS[row["tier"]]
-        row["noise"] = noise
+        total = int(row.get("total") or 0)
+        row["synthetic"] = keyword_synthetic_hint(text, keyword, autocomplete)
+        tiny_synthetic = bool(row["synthetic"] and total < KW_STOCK_SUFFIX_MIN_VOLUME)
+        suffix_offtopic = bool(stock_offtopic and keyword_stock_suffix(text))
+        if tiny_synthetic or suffix_offtopic:
+            row["tier"] = 4
+            row["match"] = "억지 조합" if tiny_synthetic else "주제 무관(주식 꼬리말)"
+            row["noise"] = noise or row["match"]
+        else:
+            row["tier"] = 4 if noise else info["tier"]
+            row["match"] = KW_TIER_LABELS[row["tier"]]
+            row["noise"] = noise
         row["seed_hit"] = bool(info["seed"])
         row["topic_hit"] = keyword_topic_hit(text, topics) if topics else bool(info["seed"])
         (hidden if row["tier"] >= 3 else shown).append(row)
@@ -2458,6 +2544,7 @@ def rank_keyword_rows(rows, keyword, limit=40):
         "hidden_count": len(hidden),
         "noise_count": noise_count,
         "off_topic_count": off_topic_count,
+        "stock_offtopic": stock_offtopic,
     }
 
 
@@ -2484,7 +2571,7 @@ def _keyword_is_fragment(kw, kw_norm, ref_norm, topic_norms):
     return False
 
 
-def recommend_keyword(rows, keyword, topics=None):
+def recommend_keyword(rows, keyword, topics=None, autocomplete=None):
     """검색량 표에서 **지금 바로 쓸 세부 키워드 1개**와 한 줄 이유를 고른다 (v1.0.30).
 
     고르는 순서(점수 합산):
@@ -2496,9 +2583,16 @@ def recommend_keyword(rows, keyword, topics=None):
     - 검색량이 500~10,000 인 세부 키워드에 가장 높은 점수 (0·너무 큰 검색량은 감점)
     - 경쟁률(낮음 > 중간 > 높음), 문서÷검색량 비율이 낮을수록 가산
     - 원 키워드 자체보다 내용이 더해진 롱테일('지역화폐 사용처')에 가산
+
+    v1.0.32) '대장주·관련주·테마주·수혜주·주가' 꼬리말이 붙은 말은
+      (1) 검색량이 KW_STOCK_SUFFIX_MIN_VOLUME(100) 미만이거나
+      (2) 인물·세금·법령·거시 주제(`keyword_stock_suffix_noise`)이거나
+      (3) 입력한 말에 꼬리말을 기계적으로 붙인 조합(`keyword_synthetic_hint`)
+    이면 고르지 않는다.
     반환: {keyword, reason, volume, competition, docs, ratio, score, fallback}
     """
     seed_raw = str(keyword or "").strip()
+    stock_offtopic = keyword_stock_suffix_noise(seed_raw)   # v1.0.32)
     seed_norm = re.sub(r"\s+", "", seed_raw).lower()
     topic_words = [str(t or "").strip() for t in (topics or keyword_topic_words(keyword))]
     topic_norms = [re.sub(r"\s+", "", t).lower() for t in topic_words]
@@ -2528,6 +2622,11 @@ def recommend_keyword(rows, keyword, topics=None):
         # v1.0.30) 2글자 조각('워런')·주제어를 잘라낸 낱말은 후보에서 뺀다
         kw_norm = re.sub(r"\s+", "", kw).lower()
         if _keyword_is_fragment(kw, kw_norm, ref_norm, topic_norms):
+            continue
+        # v1.0.32) 주식 꼬리말을 붙인 말 — 검색량이 확인되고 주제에 어울릴 때만 고른다
+        if keyword_stock_suffix(kw) and (stock_offtopic or total < KW_STOCK_SUFFIX_MIN_VOLUME):
+            continue
+        if row.get("synthetic"):
             continue
         if kw_norm in {seed_norm, topic_base} or kw_norm == ref_norm:
             continue
@@ -2631,16 +2730,26 @@ def keyword_hint_cores(keyword):
     return out
 
 
-def keyword_hint_groups(keyword, autocomplete=None):
+def keyword_hint_groups(keyword, autocomplete=None, article_mode=None):
     """keywordstool 에 넘길 hintKeywords 묶음 — 호출당 5개까지, 공백 없는 토큰만 (v1.0.6).
 
-    1) 원 키워드(공백 제거·핵심어 분리) + 자동완성 일반어
-    2) 자동완성 주식 맥락어 + '{핵심어} 관련주·주가·대장주·수혜주·테마주'
+    v1.0.32) '관련주·주가·대장주·수혜주·테마주'를 기계적으로 붙이던 확장을 **완전히 없앴다**.
+    검색광고는 보낸 hint 를 검색량 0~수십으로 그대로 돌려주기 때문에, '워런버핏 별세' 에
+    '대장주'를 붙여 보내면 '워런버핏별세대장주' 같은 억지 조합이 표와 추천 키워드에
+    올라왔다. 이제 보내는 것은 두 묶음뿐이다:
+      1) 사용자가 입력한 말 + 핵심어 + 네이버 자동완성 일반어
+      2) 네이버 자동완성 중 주식 맥락어 (사람들이 실제로 검색하는 말)
+    주식 꼬리말은 사용자가 직접 붙인다. `article_mode` 는 예전 호출과의 호환을 위해
+    받아만 두고, 확장 여부를 가르지 않는다.
     """
     base = str(keyword or "").strip()
     if not base:
         return []
     cores = keyword_hint_cores(base)
+    # v1.0.32) '관련주'·'대장주'처럼 주제어 없는 일반어만 남은 핵심어는 보내지 않는다 —
+    #          검색량만 잡아먹고 표에는 무관한 행을 데려온다.
+    specific = [c for c in cores if re.sub(r"\s+", "", c) not in KW_PURE_GENERIC]
+    cores = specific or cores
     autos = []
     for item in autocomplete or []:
         text = str(item or "").strip()
@@ -2658,10 +2767,8 @@ def keyword_hint_groups(keyword, autocomplete=None):
         return out
 
     first = sanitize_hint_keywords(uniq(cores + [base] + plain))
-    primary = cores[0] if cores else base
-    second = sanitize_hint_keywords(
-        uniq(["%s%s" % (primary, s) for s in KW_EXPAND_SUFFIXES] + invest[:2])
-    )
+    # v1.0.32) 두 번째 묶음은 **자동완성에 실제로 있던 주식 맥락어**만 — 지어낸 꼬리말은 없다
+    second = sanitize_hint_keywords(uniq(invest[:5]))
     groups = [first]
     if second and second != first:
         groups.append(second)
@@ -2709,13 +2816,15 @@ def merge_keyword_rows(row_lists):
     return list(merged.values())
 
 
-def fetch_keyword_rows(cfg, keyword, autocomplete=None):
+def fetch_keyword_rows(cfg, keyword, autocomplete=None, article_mode=None):
     """보강 시드까지 넘겨 세부키워드를 모은다.
 
     v1.0.6) 한 묶음이 거부돼도 분석 전체를 멈추지 않는다 — 다른 묶음을 계속 시도하고,
     전부 실패하면 자동완성 목록으로 표를 메운 뒤 경고만 남긴다.
+    v1.0.32) 검색광고에 보내는 말은 `keyword_hint_groups` 가 정한다 — 사용자가 입력한 말 +
+    핵심어 + **진짜 자동완성**뿐이다(지어낸 '…대장주' 없음).
     """
-    groups = keyword_hint_groups(keyword, autocomplete)
+    groups = keyword_hint_groups(keyword, autocomplete, article_mode)
     collected, warnings, first_error = [], [], None
     for hints in groups:
         try:
@@ -13694,6 +13803,7 @@ def api_keywords(body):
     if not keyword:
         raise ApiError("키워드를 입력해 주세요.")
     deep = body.get("deep", True) is not False
+    mode = article_mode(body.get("mode"))   # v1.0.32) 화면이 보내는 글 모드(theme/general)
     result = {
         "keyword": keyword,
         "rows": [],
@@ -13713,6 +13823,8 @@ def api_keywords(body):
         "competitor_summary": None,
         "autocomplete": [],
         "seeds": [],
+        # v1.0.32) 이 분석을 부를 때 화면이 알려준 글 모드
+        "mode": mode,
         # v1.0.6) 검색광고에 실제로 보낸 hintKeywords (공백·구두점 없음)
         "searchad_hints": sanitize_hint_keywords(keyword),
         "ready": {"searchad": has_searchad(cfg), "naver_open": has_naver_open(cfg)},
@@ -13729,13 +13841,13 @@ def api_keywords(body):
             )
         result["autocomplete"] = autocomplete[:12]
         result["seeds"] = [
-            hint for group in keyword_hint_groups(keyword, autocomplete) for hint in group
+            hint for group in keyword_hint_groups(keyword, autocomplete, mode) for hint in group
         ]
 
         # 2) 자동완성·주식 시드까지 넘겨 검색량 조회 → 관련도 순으로 정렬·필터
-        raw_rows, expand_warnings = fetch_keyword_rows(cfg, keyword, autocomplete)
+        raw_rows, expand_warnings = fetch_keyword_rows(cfg, keyword, autocomplete, mode)
         result["warnings"].extend(expand_warnings)
-        ranked = rank_keyword_rows(raw_rows, keyword, limit=40)
+        ranked = rank_keyword_rows(raw_rows, keyword, limit=40, autocomplete=autocomplete)
         result["rows"] = ranked["rows"]
         result["hidden"] = ranked["hidden"][:30]
         result["hidden_count"] = ranked["hidden_count"]
@@ -13794,7 +13906,7 @@ def api_keywords(body):
 
     # v1.0.29) 표 맨 위에 바로 쓸 세부 키워드 1개 — 문서수·경쟁률까지 채운 뒤에 고른다 (AI 0회)
     if result["rows"]:
-        pick = recommend_keyword(result["rows"], keyword, result["topics"])
+        pick = recommend_keyword(result["rows"], keyword, result["topics"], autocomplete=autocomplete)
         result["recommended"] = pick
         result["recommended_keyword"] = pick.get("keyword") or ""
         result["recommended_reason"] = pick.get("reason") or ""

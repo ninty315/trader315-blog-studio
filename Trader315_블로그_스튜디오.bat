@@ -1,6 +1,6 @@
 @echo off
 rem ---------------------------------------------------------------------------
-rem  Trader315 Blog Studio v1.0.31 - Korean-named launcher.
+rem  Trader315 Blog Studio v1.0.32 - Korean-named launcher.
 rem  Keep this file ASCII-only with CRLF line endings (see start_blog_studio.bat).
 rem  All work happens in start_blog_studio.bat: auto update, then the studio.
 rem ---------------------------------------------------------------------------
