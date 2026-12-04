@@ -12,7 +12,7 @@
   <div class="brand">
     <span class="logo">T315</span>
     <div class="brand-text">
-      <h1>Trader315 Blog Studio <small>v1.0.28</small></h1>
+      <h1>Trader315 Blog Studio <small>v1.0.29</small></h1>
       <p>키워드 분석 → 내 스타일 학습 → 종목 수치 → AI 원고 → 썸네일 이미지 → 1초 복붙 → 내부 링크 지도</p>
     </div>
   </div>
@@ -67,34 +67,52 @@
 
     <div class="split">
       <div class="pane">
-        <h3>세부 키워드 <small>· 행을 클릭하면 주제로 선택됩니다</small></h3>
-        <div class="kwbar">
-          <button class="btn sm" id="kwSortRel" type="button">관련도순</button>
-          <button class="btn sm" id="kwSortVol" type="button">검색량순</button>
-          <span class="kwfilter" id="kwFilterNote"></span>
-          <button class="btn sm" id="kwToggleHidden" type="button" hidden>제외된 키워드 보기</button>
+        <h3>세부 키워드 <small>· 표를 뒤지지 말고 추천 1개만 쓰세요</small></h3>
+
+        <!-- v1.0.29) 검색량 표에서 고른 '지금 쓸 키워드' 1개 — 맨 위에 크게 -->
+        <div class="kwpick" id="kwPick" hidden>
+          <span class="kwpick-tag">✅ 지금 쓸 키워드</span>
+          <div class="kwpick-name" id="kwPickName">–</div>
+          <p class="kwpick-why" id="kwPickWhy"></p>
+          <div class="kwpick-actions">
+            <button class="btn sm primary" id="btnUseKeyword" type="button">세부 키워드로 넣기</button>
+            <button class="btn sm" id="btnCopyKeyword" type="button">복사</button>
+          </div>
         </div>
-        <div class="tablewrap">
-          <table class="tbl" id="kwTable">
-            <thead>
-              <tr>
-                <th>키워드</th>
-                <th class="num">PC</th>
-                <th class="num">모바일</th>
-                <th class="num">합계</th>
-                <th class="num">문서수</th>
-                <th class="num">경쟁률</th>
-                <th>경쟁</th>
-              </tr>
-            </thead>
-            <tbody id="kwRows">
-              <tr class="empty"><td colspan="7">아직 분석 전입니다.</td></tr>
-            </tbody>
-          </table>
-        </div>
+
+        <!-- v1.0.29) 긴 검색량 표는 기본으로 접어 둔다 -->
+        <details class="kwtable" id="kwTableDetails">
+          <summary>자세한 검색량 표 보기 <span class="hint" id="kwTableCount"></span></summary>
+          <div class="kwbar">
+            <button class="btn sm" id="kwSortRel" type="button">관련도순</button>
+            <button class="btn sm" id="kwSortVol" type="button">검색량순</button>
+            <span class="kwfilter" id="kwFilterNote"></span>
+            <button class="btn sm" id="kwToggleHidden" type="button" hidden>제외된 키워드 보기</button>
+          </div>
+          <div class="tablewrap">
+            <table class="tbl" id="kwTable">
+              <thead>
+                <tr>
+                  <th>키워드</th>
+                  <th class="num">PC</th>
+                  <th class="num">모바일</th>
+                  <th class="num">합계</th>
+                  <th class="num">문서수</th>
+                  <th class="num">경쟁률</th>
+                  <th>경쟁</th>
+                </tr>
+              </thead>
+              <tbody id="kwRows">
+                <tr class="empty"><td colspan="7">아직 분석 전입니다.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
       </div>
       <div class="pane">
-        <h3>네이버 블로그 상위 1~3위 <small>· 구조 참고용</small></h3>
+        <h3>네이버 블로그 상위 1~3위 <small>· 본문 구조 해부</small></h3>
+        <!-- v1.0.29) 파이썬으로 뜯은 1~3위 요약 2~3줄 (AI 호출 0회) -->
+        <div class="kwanalysis" id="kwAnalysis" hidden></div>
         <div class="posts" id="topPosts">
           <p class="muted">키워드를 분석하면 여기에 1~3위 글이 나옵니다.</p>
         </div>

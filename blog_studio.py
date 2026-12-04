@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Trader315 Blog Studio v1.0.28
+Trader315 Blog Studio v1.0.29
 ===========================
 네이버 블로그(blog.naver.com/trader315) 전용 로컬 원고 스튜디오.
 
@@ -266,6 +266,22 @@ Trader315 Blog Studio v1.0.28
    - **발행 전 로컬 점검**: 파이썬만으로 제목 30자 초과·메인 키워드 뒤배치(첫 20자),
      같은 어미 3문장 연속, 180자 넘는 모바일 긴 문단을 잡아 화면에 `통과`/`고칠 것`으로 보여줍니다.
      `/api/generate` 응답의 `prepublish` 와 `POST /api/prepublish`(AI·네트워크 0회)가 같은 함수를 씁니다.
+39) 키워드 주제 필터·추천 1개·상위 1~3위 본문 해부 (v1.0.29) : 원고 1회 호출(AI 추가 호출 0회),
+   네이버 검색 API 추가 호출 0회 그대로입니다.
+   - **주제 필터**: '지역화폐 관련주'·'전력설비'처럼 주제어가 있는 검색에서 '관련주'라는 일반어 때문에
+     '로봇 관련주'·'수능' 같은 무관 키워드가 표 맨 위에 섞이던 문제를 고쳤습니다. 일반 꼬리말
+     (관련주·테마주·대장주·수혜주·주가·전망…)을 뺀 **주제어가 들어 있지 않은 키워드는 숨기고**,
+     남는 게 하나도 없을 때만 기존처럼 연관어로 표를 채웁니다(`keyword_topic_words`).
+   - **추천 키워드 1개**: 표를 다 읽지 않아도 되도록 검색량·경쟁·문서수를 점수로 매겨
+     `recommended_keyword` 하나와 한 줄 이유를 골라 맨 위에 크게 보여줍니다(`recommend_keyword`).
+     검색량 표는 기본으로 접어 두고 [자세한 검색량 표 보기]로 폅니다.
+   - **상위 1~3위 본문 해부**: 본문을 글마다 1,200자 → 7,000자까지 읽되(HTTP 3회 그대로),
+     파이썬만으로 글자 수·소제목 흐름·표/Q&A/수치 유무·1~3위 공통점·빠진 점을 뽑습니다
+     (`analyze_top_post_text`·`build_competitor_analysis`). 프롬프트에는 원문 2,100자 덤프 대신
+     이 요약(수백 자)과 "뻔한 설명은 줄이고 빠진 실전 수치·기준·독자 질문을 채워라" 지시만 넣어
+     Groq 입력 토큰을 줄였습니다. 같은 요약 2~3줄을 1단계 화면에도 보여줍니다.
+   - 예시 문구에 박혀 있던 '로봇·로보티즈·휴림로봇'을 [주제]·[종목명] 자리 표시자로 바꿔,
+     작은 모델이 무관한 글에 '로봇'을 흘리지 않게 했습니다.
 """
 
 from __future__ import annotations
@@ -294,7 +310,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Trader315 Blog Studio"
-VERSION = "1.0.28"
+VERSION = "1.0.29"
 DEFAULT_PORT = 8766
 KST = timezone(timedelta(hours=9))
 USER_AGENT = (
@@ -601,18 +617,19 @@ def naver_key_hint(mode):
 
 SAMPLE_STYLE_NAME = "00_근형님_기본_스타일가이드_4호기준.md"
 
-SAMPLE_STYLE_TEXT = """# 근형님 글쓰기 스타일 가이드 (4호 「로봇테마주, 돈 들어왔다!」 기준)
+SAMPLE_STYLE_TEXT = """# 근형님 글쓰기 스타일 가이드 (테마·관련주 글 기준)
 
 > 이 파일은 대시보드가 처음 켜질 때 자동으로 들어가는 기본 스타일입니다.
 > 근형님이 직접 쓴 글을 .txt/.md 로 올리면 그 글이 더 강하게 학습됩니다.
+> ※ 예시의 [주제]·[종목명]은 자리 표시자입니다. 실제 글에는 그 글의 주제·종목을 넣습니다.
 
 ## 1. 전체 구조 (이 순서를 그대로 따른다)
 
 1. **도입 훅 (3~4문장)**
-   - 날짜 + 지수/업종의 실제 수치로 시작한다. (예: "2026년 11월 23일, 코스피는 장중 4,586.80까지 밀리며…")
-   - 바로 "그런데 같은 시간 000은 색이 달랐습니다."로 반전을 만든다.
+   - 날짜 + 지수/업종의 실제 수치로 시작한다. (예: "2026년 O월 O일, 코스피는 장중 O,OOO.OO까지 밀리며…")
+   - 바로 "그런데 같은 시간 [주제] 쪽은 색이 달랐습니다."로 반전을 만든다.
    - "오늘은 ~를 전부 실측해서 ~만 남겨봤습니다. 그리고 마지막에 제가 ~하는 법까지 모두 공개하겠습니다."로 예고하며 끝낸다.
-2. **`>` 인용구 소제목** — 한 줄. (예: `> 오늘 시장, 로봇주 색이 달랐습니다`)
+2. **`>` 인용구 소제목** — 한 줄. (예: `> 오늘 시장, [주제] 쪽 색이 달랐습니다`)
    - ■ 기호 소제목은 쓰지 않는다. 인용구만 쓴다.
 3. **항목별 설명** — 종목/대상마다 2~4문단. 마지막에 "시총 OOO, 거래대금 OOO." 두 숫자만 남긴다.
 4. **"그 전에 잠깐!"** — 중간에 한 번 멈춰서 기준을 짚어준다. (독자가 숨 고르는 구간)
@@ -642,25 +659,26 @@ SAMPLE_STYLE_TEXT = """# 근형님 글쓰기 스타일 가이드 (4호 「로봇
 
 ## 5. 사진/차트
 - 사진은 문단 사이에 3~10장. 각 사진 아래에 **한 줄 캡션**을 붙인다.
-  - 예: "7월말 저점도 안깨고 평화로운 로보티즈", "11월부터 달라진 모습의 레인보우로보틱스"
+  - 예: "7월말 저점도 안깨고 평화로운 [종목명]", "이달부터 달라진 모습의 [종목명]"
 - 차트 캡처는 근형님이 직접 HTS에서 찍는다. 원고에는 위치만 표시한다.
   - `[차트 위치: 코스피 일봉 — 7월 말 저점과 10월 계단식 하락]`
-  - `[사진 위치: 로봇 액추에이터 부품 클로즈업]`
+  - `[사진 위치: [주제] 핵심 부품 클로즈업]`
 
 ## 6. 금지
 - 매수/매도 추천, 목표가, "지금 사라" 류의 단정 금지
 - 확인되지 않은 수치·출처 없는 통계 금지 (없으면 빼는 게 낫다)
 - "AI가 쓴 티" 나는 상투구 금지 ("결론적으로", "이처럼", "매우 중요합니다" 반복)
+- 이 파일에 예시로 적힌 주제·종목을 다른 글에 옮겨 쓰지 않는다. 예시는 톤만 참고한다.
 
-## 7. 참고 — 실제 4호 글 도입부 (톤 기준)
+## 7. 참고 — 도입부 톤 기준
 
-2026년 11월 23일, 코스피는 장중 4,586.80까지 밀리며 2거래일 연속 매도 사이드카가 발동됐습니다.
-6월 22일 종가 9,114.55에서 계산하면 -48%, 지수가 반토막 난 거죠.
+2026년 O월 O일, 코스피는 장중 O,OOO.OO까지 밀리며 2거래일 연속 매도 사이드카가 발동됐습니다.
+직전 고점 O,OOO.OO에서 계산하면 -OO%, 지수가 반토막 난 거죠.
 
-그런데 같은 시간 로봇주는 색이 달랐습니다. 로보티즈 +5.35%, 현대무벡스 +4.79%, 삼현 +3.45%로
-지수와 반대로 움직였고, 휴림로봇은 상한가(+30%)까지 찍었네요.
+그런데 같은 시간 [주제] 쪽은 색이 달랐습니다. [종목A] +O.OO%, [종목B] +O.OO%, [종목C] +O.OO%로
+지수와 반대로 움직였고, [종목D]는 상한가(+30%)까지 찍었네요.
 
-오늘은 로봇 테마에 묶인 종목 14개를 전부 실측해서, 돈이 마르지 않는 6개만 남겨봤습니다.
+오늘은 [주제] 테마에 묶인 종목 OO개를 전부 실측해서, 돈이 마르지 않는 O개만 남겨봤습니다.
 그리고 마지막에 제가 진짜 대장주를 찾는 법까지 모두 공개하겠습니다.
 """
 
@@ -2217,6 +2235,59 @@ def keyword_seed_cores(keyword):
     return cores
 
 
+# v1.0.29) 주제어에서 떼어낼 일반 꼬리말 — 이것만 있는 단어는 "주제어"가 아니다.
+KW_TOPIC_STRIP = (
+    "관련주", "테마주", "대장주", "수혜주", "특징주", "주가", "전망", "종목",
+    "주식", "테마", "시황", "급등", "상한가", "뉴스", "오늘", "정리",
+)
+# 꼬리말을 떼고 남은 말이 이것뿐이면 주제어 없음으로 본다 (예: '전망' → '')
+KW_TOPIC_STOPWORDS = set(KW_TOPIC_STRIP) | {
+    "무슨", "어떤", "관련", "최신", "현재", "내일", "요즘", "지금",
+}
+
+
+def keyword_topic_words(keyword):
+    """검색어에서 **주제어만** 남긴다 — 일반 꼬리말·수식어는 버린다 (v1.0.29).
+
+    '지역화폐 관련주' → ['지역화폐']   /   '로봇테마주' → ['로봇']
+    '전력설비'        → ['전력설비']   /   '관련주'      → []  (주제어 없음)
+
+    이 목록이 비면 주제 필터를 걸지 않는다(기존 관련도 순위만 쓴다).
+    """
+    raw = str(keyword or "").strip()
+    if not raw:
+        return []
+    tokens = [t for t in re.split(r"[\s,·/+&]+", raw) if t]
+    out = []
+    for token in tokens:
+        token = re.sub(r"[\"'()\[\]{}<>~]+", "", token).strip()
+        if not token:
+            continue
+        for suffix in sorted(KW_TOPIC_STRIP, key=len, reverse=True):
+            # 꼬리말을 떼고 2글자 이상 남을 때만 뗀다 ('주가'·'테마' 자체를 지우지 않게)
+            if token.endswith(suffix) and len(token) - len(suffix) >= 2:
+                token = token[: -len(suffix)]
+                break
+        token = token.strip()
+        if len(token) < 2 or token in KW_TOPIC_STOPWORDS:
+            continue
+        if token not in out:
+            out.append(token)
+    return out
+
+
+def keyword_topic_hit(keyword, topic_words):
+    """이 키워드가 주제어를 품고 있는지 — 공백을 지우고 부분 일치로 본다."""
+    key = re.sub(r"\s+", "", str(keyword or "")).lower()
+    if not key:
+        return False
+    for word in topic_words or []:
+        target = re.sub(r"\s+", "", str(word or "")).lower()
+        if target and target in key:
+            return True
+    return False
+
+
 def keyword_noise_hit(keyword, seed_key=""):
     """투자·경제 블로그와 무관한 검색 의도면 그 이유(단어)를 돌려준다.
 
@@ -2303,12 +2374,19 @@ def rank_keyword_rows(rows, keyword, limit=40):
 
     - 1순위: 주제어 + 주식/경제 맥락 (바이오 관련주)
     - 2순위: 주제어 포함 (바이오주, 삼성바이오로직스)
-    - 3순위: 주식/경제 맥락만 (코스피 전망)
+    - 3순위: 주식/경제 맥락만 (코스피 전망)   ← v1.0.29 부터는 **주제어가 없으면 숨김**
     - 숨김: 그 밖의 연관어 · 노이즈(알바·수능·계산기 …)
-    반환: {rows, hidden, cores, hidden_count, noise_count}
+
+    v1.0.29) '지역화폐 관련주' 처럼 주제어가 있는 검색에서는 '관련주'라는 일반어 때문에
+    '로봇 관련주'가 표 맨 위에 섞였습니다. 이제 일반 꼬리말을 뺀 주제어
+    (`keyword_topic_words`)가 들어 있지 않은 키워드는 **숨깁니다**. 주제어가 붙은
+    키워드가 하나도 남지 않을 때만(신조어·브랜드) 검색량 높은 연관어로 표를 채웁니다.
+
+    반환: {rows, hidden, cores, topics, hidden_count, noise_count, off_topic_count}
     """
     cores = keyword_seed_cores(keyword)
     seed_key = cores[0] if cores else str(keyword or "")
+    topics = keyword_topic_words(keyword)   # v1.0.29) 주제어(일반 꼬리말 제거)
     shown, hidden = [], []
     for raw in rows or []:
         row = dict(raw)
@@ -2319,18 +2397,30 @@ def rank_keyword_rows(rows, keyword, limit=40):
         row["match"] = KW_TIER_LABELS[row["tier"]]
         row["noise"] = noise
         row["seed_hit"] = bool(info["seed"])
+        row["topic_hit"] = keyword_topic_hit(text, topics) if topics else bool(info["seed"])
         (hidden if row["tier"] >= 3 else shown).append(row)
 
     order = lambda r: (int(r.get("tier") or 0), -int(r.get("total") or 0), str(r.get("keyword") or ""))
     shown.sort(key=order)
     hidden.sort(key=order)
 
-    # 주제 관련 키워드가 거의 없으면(신조어·브랜드) 무관어에서 검색량 높은 것만 보충한다
-    if len(shown) < 3:
+    # v1.0.29) 주제어가 들어 있지 않은 키워드는 표에서 뺀다 — '로봇 관련주'가 '지역화폐' 표에 끼지 않게
+    off_topic_count = 0
+    if topics:
+        off_topic = [r for r in shown if not r.get("topic_hit")]
+        for row in off_topic:
+            row["match"] = "무관(주제어 없음)"
+        off_topic_count = len(off_topic)
+        shown = [r for r in shown if r.get("topic_hit")]
+        hidden = off_topic + hidden
+        hidden.sort(key=order)
+
+    # 주제 관련 키워드가 하나도 없으면(신조어·브랜드) 무관어에서 검색량 높은 것만 보충한다
+    if not shown:
         fillers = [
             r for r in hidden
             if not r.get("noise") and re.sub(r"\s+", "", str(r.get("keyword") or "")) not in KW_PURE_GENERIC
-        ][: 3 - len(shown)]
+        ][:3]
         for row in fillers:
             row["match"] = "기타 연관(보충)"
             shown.append(row)
@@ -2342,8 +2432,128 @@ def rank_keyword_rows(rows, keyword, limit=40):
         "rows": shown[: max(1, int(limit or 40))],
         "hidden": hidden,
         "cores": cores,
+        "topics": topics,
         "hidden_count": len(hidden),
         "noise_count": noise_count,
+        "off_topic_count": off_topic_count,
+    }
+
+
+def _kw_volume_text(value):
+    """검색량 12000 -> '12,000' (표와 같은 느낌으로)"""
+    try:
+        return "{:,}".format(int(value or 0))
+    except (TypeError, ValueError):
+        return "0"
+
+
+def recommend_keyword(rows, keyword, topics=None):
+    """검색량 표에서 **지금 바로 쓸 세부 키워드 1개**와 한 줄 이유를 고른다 (v1.0.29).
+
+    고르는 순서(점수 합산):
+    - 주제어를 품은 키워드만 (topics 가 있을 때)
+    - 검색량이 500~10,000 인 세부 키워드에 가장 높은 점수 (0·너무 큰 검색량은 감점)
+    - 경쟁률(낮음 > 중간 > 높음), 문서÷검색량 비율이 낮을수록 가산
+    - 원 키워드 자체보다 내용이 더해진 롱테일('지역화폐 사용처')에 가산,
+      세부 키워드가 있으면 원 키워드에는 감점
+    반환: {keyword, reason, volume, competition, docs, ratio, score, fallback}
+    """
+    seed_norm = re.sub(r"\s+", "", str(keyword or "")).lower()
+    best, best_score = None, None
+    for raw in rows or []:
+        row = dict(raw or {})
+        kw = str(row.get("keyword") or "").strip()
+        if not kw or row.get("noise"):
+            continue
+        if int(row.get("tier") or 0) > 2:
+            continue
+        if topics and not row.get("topic_hit"):
+            continue
+        if re.sub(r"\s+", "", kw) in KW_PURE_GENERIC:
+            continue
+        total = int(row.get("total") or 0)
+        if not total or row.get("vol_unknown"):
+            continue
+        comp = str(row.get("competition") or "")
+        ratio = row.get("ratio")
+
+        score = 0.0
+        # 검색량 — 너무 작으면 안 보이고, 너무 크면 대형 블로그에 밀린다
+        if 500 <= total <= 10000:
+            score += 3.0
+        elif 200 <= total < 500 or 10000 < total <= 30000:
+            score += 2.0
+        elif 100 <= total < 200:
+            score += 1.0
+        elif total > 30000:
+            score += 0.5
+        else:
+            score += 0.3
+        # 경쟁률
+        if comp == "낮음":
+            score += 2.0
+        elif comp == "중간":
+            score += 1.0
+        elif comp == "높음":
+            score -= 0.5
+        # 문서 수 ÷ 검색량 (낮을수록 상위노출이 쉬움)
+        try:
+            if ratio is not None:
+                r = float(ratio)
+                if r <= 1:
+                    score += 1.2
+                elif r <= 3:
+                    score += 0.6
+                elif r >= 10:
+                    score -= 0.8
+        except (TypeError, ValueError):
+            pass
+        # 롱테일 — 원 키워드보다 내용이 더해진 말
+        kw_norm = re.sub(r"\s+", "", kw).lower()
+        if kw_norm != seed_norm:
+            if len(kw_norm) > len(seed_norm):
+                score += 1.0
+            score += 0.2 * max(0, len(kw.split()) - 1)
+        else:
+            score -= 1.2
+        # 주제어 뒤에 붙은 일반 꼬리말만 있는 키워드('지역화폐 관련주')는 조금 낮게
+        if re.fullmatch(r".{2,}(관련주|테마주|대장주|수혜주|특징주|주가)", kw_norm):
+            score -= 0.2
+
+        if best_score is None or score > best_score:
+            best, best_score = row, score
+
+    if not best:
+        return {
+            "keyword": str(keyword or "").strip(),
+            "reason": "검색량 정보가 없어 입력한 키워드를 그대로 씁니다",
+            "score": 0.0,
+            "fallback": True,
+        }
+
+    total = int(best.get("total") or 0)
+    comp = str(best.get("competition") or "")
+    docs = best.get("docs")
+    reason_bits = []
+    if total:
+        reason_bits.append("월 검색 " + _kw_volume_text(total))
+    if comp:
+        reason_bits.append("경쟁 " + comp)
+    if docs:
+        reason_bits.append("문서 " + _kw_volume_text(docs) + "개")
+    head = " · ".join(reason_bits)
+    tail = "바로 쓰기 좋은 세부 키워드"
+    if comp == "낮음" or total >= 500:
+        tail = "경쟁 적고 바로 쓰기 좋은 세부 키워드"
+    return {
+        "keyword": str(best.get("keyword") or "").strip(),
+        "reason": (head + " — " + tail) if head else tail,
+        "volume": total,
+        "competition": comp,
+        "docs": docs,
+        "ratio": best.get("ratio"),
+        "score": round(best_score, 2),
+        "fallback": False,
     }
 
 
@@ -2602,6 +2812,235 @@ def fetch_blog_excerpt(link, limit=1200, timeout=8):
     except ApiError:
         return ""
     return extract_blog_text(text)[: max(0, int(limit))]
+
+
+# ---------------------------------------------------------------------------
+# 2-A-2) 상위 1~3위 본문 해부 — 파이썬만으로 (v1.0.29)
+#   AI 호출 0회, 네이버 검색 API 추가 호출 0회(이미 받는 3장을 더 길게 읽기만 한다).
+#   글마다 최대 7,000자를 읽어 글자 수·소제목 흐름·표/Q&A/수치 유무를 뽑고,
+#   1~3위 공통점과 빠진 점을 정리해 프롬프트에는 **원문 대신 이 요약**만 넣는다.
+#   (예전: 글마다 700자×3=2,100자 원문 덤프 → 지금: 600~900자 요약)
+# ---------------------------------------------------------------------------
+
+TOP_POST_BODY_LIMIT = 7000      # 대회 글 한 편에서 읽을 본문 글자 수
+TOP_POST_PROMPT_BUDGET = 1500   # 프롬프트에 넣을 해부 블록 최대 글자 수
+
+_SUBHEAD_MARKS = "■▶◆●◇▷▪•※★☞□○◎"
+_SENTENCE_TAIL = re.compile(r"(다|요|죠|네요|습니다|니다|이다|했다|한다|았습니다|었습니다)$")
+_TOP_ELEMENT_LABELS = (
+    ("table", "표"),
+    ("qa", "Q&A"),
+    ("numbers", "수치"),
+    ("risk", "리스크·주의"),
+    ("example", "금액 계산 예시"),
+    ("link", "링크·출처"),
+)
+
+
+def _post_lines(text):
+    return [ln.strip() for ln in normalize_newlines(str(text or "")).split("\n") if ln.strip()]
+
+
+def _line_is_subhead(line):
+    """짧은 줄이 소제목처럼 생겼는지 (마크다운·기호·번호·짧은 명사구)."""
+    s = str(line or "").strip()
+    if not s or len(s) > 40:
+        return False
+    if s.startswith("|") or s.count("|") >= 2:   # 표 행은 소제목이 아니다
+        return False
+    if "http" in s or "@" in s:
+        return False
+    if s.startswith("#") or s.startswith(">"):
+        return True
+    if s[0] in _SUBHEAD_MARKS:
+        return True
+    if re.match(r"^(\d{1,2}[.)]\s*|[①-⑳]\s*|[가-힣][.)]\s*)", s) and len(s) <= 34:
+        return not _SENTENCE_TAIL.search(s.rstrip(".!? "))
+    if len(s) <= 22 and not re.search(r"[.!?]$", s) and not _SENTENCE_TAIL.search(s):
+        return bool(re.search(r"[가-힣]", s)) and "http" not in s and "@" not in s
+    return False
+
+
+def _clean_subhead(line):
+    s = re.sub(r"^[#>\-*" + re.escape(_SUBHEAD_MARKS) + r"\s]+", "", str(line or "").strip())
+    s = re.sub(r"^\d{1,2}[.)]\s*", "", s)
+    s = s.strip(" ])】>")
+    return s
+
+
+def analyze_top_post_text(text, title="", keyword=""):
+    """상위 글 본문 하나를 파이썬으로만 해부한다 (AI 0회).
+
+    반환: 글자 수·줄 수·소제목 목록·흐름·수치 개수·표/Q&A/리스크/예시/링크 유무
+    """
+    raw = normalize_newlines(str(text or ""))
+    lines = _post_lines(raw)
+    chars = len(re.sub(r"\s+", "", raw))
+    subheads = []
+    for line in lines:
+        if not _line_is_subhead(line):
+            continue
+        clean = _clean_subhead(line)
+        if 2 <= len(clean) <= 24 and clean not in subheads:
+            subheads.append(clean)
+    numbers = len(
+        re.findall(r"\d[\d,.]*\s*(?:%|억|조|원|만|배|개|건|곳|명|포인트|pt|p)(?![가-힣])", raw)
+    )
+    low = raw.lower()
+    return {
+        "title": str(title or "").strip(),
+        "chars": chars,
+        "lines": len(lines),
+        "subheads": subheads[:8],
+        "subhead_count": len(subheads),
+        "flow": " → ".join(subheads[:3]),
+        "numbers": numbers,
+        "has_table": bool(re.search(r"\|[^\n|]{1,30}\|[^\n|]{1,30}\|", raw))
+        or "| --- |" in raw or "|---|" in raw.replace(" ", ""),
+        "has_qa": bool(re.search(r"(?m)^\s*(?:Q\s*[.:)]|Q\d|질문\s*[:.])", raw))
+        or "자주 묻는 질문" in raw or "q&a" in low,
+        "has_risk": any(w in raw for w in ("리스크", "주의", "유의", "위험", "손절", "변수", "반대매매")),
+        "has_example": any(w in raw for w in ("예를 들어", "만약", "계산하면", "가정하면", "이라고 치면")),
+        "has_link": "http" in low or "blog.naver.com" in low,
+    }
+
+
+def _title_topic_tokens(title):
+    out = []
+    for token in re.findall(r"[가-힣A-Za-z0-9]{2,}", str(title or "")):
+        if token in KW_PURE_GENERIC or token in KW_GENERIC_TAIL or token in KW_TOPIC_STOPWORDS:
+            continue
+        if token not in out:
+            out.append(token)
+    return out
+
+
+def build_competitor_analysis(posts, keyword=""):
+    """상위 1~3위 글에 로컬 해부 결과를 붙이고, 공통점·빠진 점·화면용 2~3줄을 만든다.
+
+    반환: (items, summary)
+      items   — 글마다 analyze_top_post_text 결과 + rank
+      summary — {lines(화면용), common, missing, avg_chars, avg_subheads, elements, count}
+    """
+    items = []
+    for index, post in enumerate([p for p in (posts or []) if isinstance(p, dict)][:3], 1):
+        info = post.get("analysis") if isinstance(post.get("analysis"), dict) else None
+        if not info:
+            info = analyze_top_post_text(
+                post.get("excerpt") or post.get("body") or "", post.get("title") or "", keyword
+            )
+        info = dict(info)
+        info["rank"] = index
+        info["title"] = str(post.get("title") or "").strip()
+        info.setdefault("chars", 0)
+        if not info.get("chars"):
+            # 본문을 못 읽은 글(차단·타임아웃)은 해부에서 뺀다 — '0자'가 통계를 망치지 않게
+            continue
+        items.append(info)
+
+    count = len(items)
+    summary = {
+        "count": count,
+        "items": items,
+        "avg_chars": int(round(sum(i.get("chars") or 0 for i in items) / count)) if count else 0,
+        "avg_subheads": int(round(sum(i.get("subhead_count") or 0 for i in items) / count)) if count else 0,
+        "common": [],
+        "missing": [],
+        "elements": {},
+        "lines": [],
+    }
+    if not count:
+        return items, summary
+
+    need = 1 if count == 1 else 2
+    for key, label in _TOP_ELEMENT_LABELS:
+        hits = 0
+        if key == "numbers":
+            hits = sum(1 for i in items if int(i.get("numbers") or 0) >= 3)
+        else:
+            hits = sum(1 for i in items if i.get("has_" + key))
+        summary["elements"][key] = hits
+        if hits >= need:
+            summary["common"].append(label)
+        if hits <= (0 if count == 1 else 1):
+            summary["missing"].append(label)
+
+    # 제목에서 여러 글에 함께 쓰인 말 (검색 의도 확인)
+    token_hits = {}
+    for item in items:
+        for token in _title_topic_tokens(item.get("title")):
+            token_hits[token] = token_hits.get(token, 0) + 1
+    summary["title_terms"] = [t for t, n in sorted(token_hits.items(), key=lambda kv: -kv[1]) if n >= need][:5]
+
+    lines = []
+    if count:
+        lines.append(
+            "1~%d위 평균 %s자 · 소제목 평균 %d개 · 표 %d/%d · 수치 %d/%d · Q&A %d/%d"
+            % (
+                count,
+                _kw_volume_text(summary["avg_chars"]),
+                summary["avg_subheads"],
+                summary["elements"]["table"], count,
+                summary["elements"]["numbers"], count,
+                summary["elements"]["qa"], count,
+            )
+        )
+        flows = [
+            "%d위 %s" % (i["rank"], i.get("flow") or "(소제목 못 찾음)") for i in items
+        ]
+        flow_line = " · ".join(flows)
+        lines.append("흐름: " + _short(flow_line, 160))
+        if summary["missing"]:
+            lines.append(
+                "빠진 점: " + " · ".join(summary["missing"]) + " — 이 부분을 채우면 차별화됩니다"
+            )
+        elif summary["common"]:
+            lines.append("공통: " + " · ".join(summary["common"]) + " — 뻔한 설명은 줄이고 수치·기준으로 더 깊게")
+    summary["lines"] = lines
+    return items, summary
+
+
+def competitor_prompt_block(posts, keyword="", total=None, summary=None):
+    """AI 프롬프트에 넣을 [상위 1~3위 해부] 블록 — 원문 덤프 대신 압축 요약만."""
+    items, summary = build_competitor_analysis(posts, keyword)
+    if not items:
+        return ""
+    block = ["[네이버 블로그 상위 1~3위 해부 — 로컬 분석 요약. 원문 문장은 넣지 않으니 베끼지 않는다]"]
+    for item in items:
+        marks = []
+        marks.append("표" if item.get("has_table") else "표없음")
+        marks.append("Q&A" if item.get("has_qa") else "Q&A없음")
+        marks.append("수치 %d개" % int(item.get("numbers") or 0))
+        if item.get("has_risk"):
+            marks.append("리스크")
+        block.append(
+            "%d위. %s — %s자 · 소제목 %d개 · %s"
+            % (
+                item["rank"],
+                _short(item.get("title") or "", 40),
+                _kw_volume_text(item.get("chars")),
+                int(item.get("subhead_count") or 0),
+                " · ".join(marks),
+            )
+        )
+        if item.get("flow"):
+            block.append("   - 흐름: %s" % _short(item["flow"], 80))
+    if summary.get("title_terms"):
+        block.append("- 1~3위 제목 공통어: %s" % ", ".join(summary["title_terms"]))
+    if summary.get("common"):
+        block.append("- 1~3위 공통: %s" % " · ".join(summary["common"]))
+    if summary.get("missing"):
+        block.append("- 빠졌거나 약한 것: %s" % " · ".join(summary["missing"]))
+    if total:
+        block.append("- 문서 수(경쟁): %s" % _kw_volume_text(total))
+    block.append(
+        "- 지시: 1~3위가 다룬 뻔한 설명(개념·용어 정리·뉴스 요약)은 줄이고, 빠진 실전 수치·기준"
+        "·독자 질문을 채워 차별화하라. 구조만 참고하고 문장은 베끼지 않는다."
+    )
+    text = "\n".join(block)
+    if len(text) > TOP_POST_PROMPT_BUDGET:
+        text = text[:TOP_POST_PROMPT_BUDGET].rstrip() + "\n   …(요약 생략)"
+    return text
 
 
 # ---------------------------------------------------------------------------
@@ -8691,7 +9130,7 @@ STUDIO_RULES = """[근형님 글쓰기 철칙 — 반드시 지킬 것]
    - 전달된 종목 수가 N개면 표에도 본문에도 N개 전부다. 20종목을 받았는데 5~6개만 골라 쓰고 나머지를 빼면 실패다(프롬프트의 `[전 종목 필수]` 블록을 따른다).
    - 표에 올린 종목은 표 아래 본문에서도 하나씩 개별로 풀어 쓴다. 3~4개로 추리는 것도, 표 한 칸으로 대신하는 것도 안 된다(19번).
 15. 제목 3~5안 (v1.0.28): 전부 `[메인 이슈/검색 키워드], [1년 내내 검색되는 세부키워드·질문]` 조합으로 **25자 안팎**(공백 포함, 최대 30자). 메인 키워드를 제목 첫 20자 안에 둔다.
-   - 예: "로봇 테마주, 지금 사도 될까 … 대장주와 부품주 가르는 3가지 기준"
+   - 예: "[주제] 테마주, 지금 사도 될까 … 대장주와 부품주 가르는 3가지 기준" (예시의 '[주제]'는 이 글의 실제 메인 키워드로 바꿔 쓴다)
    - 모드에 따라 훅을 다르게 쓴다. 📝 일반 글은 담백한 사실형, 🔥 테마주 글은 메인 키워드 뒤에 구체적 숫자·통념 반전·손실 회피 훅을 붙인다.
    - 단발 뉴스 제목("○○ 발표", "○○ 급등")만 있는 안은 만들지 않는다. 뒤쪽은 기준·계산법·비교·전망처럼 시간이 지나도 검색되는 말로 채운다.
    - 3안은 훅을 다르게(수치형·반전형·질문형) 쓰되, 본문이 뒷받침하지 않는 과장은 쓰지 않는다. 첫 번째 안이 가장 추천하는 제목이다.
@@ -8767,7 +9206,7 @@ GENERAL_MODE_PROMPT = """[글 모드 — 📝 일반 경제·투자 글 : 서술
 #   원고 1회 호출 안에서 처리한다. 추가 AI 호출은 없다.
 TITLE_RULE_BLOCK = """[제목 규칙 — v1.0.28, 모든 제목안 공통]
 - 제목은 **25자 안팎**(공백 포함, 최대 30자)이 기준이다. 네이버 모바일 검색 결과에서 제목이 잘리지 않는 길이다. 30자를 넘으면 뒤쪽이 잘린다.
-- **메인 키워드를 제목 맨 앞 첫 20자 안**에 둔다. 예: '로봇 테마주, 지금 사도 될까 … 대장주와 부품주 가르는 기준'처럼 주제어가 먼저 보여야 검색에서 잡힌다.
+- **메인 키워드를 제목 맨 앞 첫 20자 안**에 둔다. 예: '[주제] 테마주, 지금 사도 될까 … 대장주와 부품주 가르는 기준'처럼 주제어가 먼저 보여야 검색에서 잡힌다. (예시의 '[주제]'는 그 글의 실제 키워드로 바꾼다 — 예시 낱말을 그대로 쓰지 않는다)
 - 본문이 뒷받침하지 않는 과장·공포·확정 표현('무조건', '폭망', '확정' 등)으로 낚시하지 않는다. 제목의 숫자·표현은 본문 근거와 같아야 한다.
 - 단발 뉴스 제목('○○ 발표', '○○ 급등')만 있는 안은 만들지 않는다. 뒤쪽은 기준·계산법·비교·전망처럼 시간이 지나도 검색되는 말로 채운다.
 - 훅을 다르게 한 3안을 만들되, 첫 번째 안이 가장 추천하는 제목이다."""
@@ -8779,9 +9218,10 @@ TITLE_GENERAL_HOOK_BLOCK = """[📝 일반 글 모드 제목 — 검색 연금�
 TITLE_THEME_HOOK_BLOCK = """[🔥 테마주 모드 제목 — 홈판형]
 - 이 모드의 제목은 **메인 키워드를 앞에 두고 뒤에 훅을 붙이는 홈판형**이다. 검색어만 나열한 밋밋한 제목은 쓰지 않는다.
 - 훅은 아래 셋 중 하나를 쓴다. (본문에 근거가 있을 때만)
-  · 구체적 숫자: '로봇 테마주, 대장주만 보면 놓치는 3가지'
+  · 구체적 숫자: '[주제] 테마주, 대장주만 보면 놓치는 3가지'
   · 통념을 뒤집는 반전: '대장주만 보고 들어갔다간 물리는 이유'
-  · 손실 회피·호기심: '이 선 하나 깨지면 로봇 테마주는 끝입니다'
+  · 손실 회피·호기심: '이 선 하나 깨지면 [주제] 테마주는 끝입니다'
+- 예시의 '[주제]'는 이 글의 메인 키워드로 바꿔 쓴다. 예시 낱말을 다른 주제 글에 그대로 쓰지 않는다.
 - 그래도 **25~30자 안에 끝낸다.** 모바일 검색에서 잘리면 훅도 소용없다. 메인 키워드는 첫 20자 안에 남긴다.
 - 훅은 본문 사실로만 만든다. 본문에 없는 수치·사건으로 낚시하면 실패다. 3안은 숫자형·반전형·질문형처럼 각도를 다르게 한다."""
 
@@ -10573,16 +11013,10 @@ def build_generation_prompt(ctx, cfg=None):
             + "---\n" + marked_memo
         )
     if posts:
-        block = ["[네이버 블로그 상위 1~3위 — 구조와 후킹만 참고하고 문장은 베끼지 않는다]"]
-        for i, p in enumerate(posts[:3], 1):
-            block.append(
-                "%d위. %s\n   - 요약: %s"
-                % (i, p.get("title") or "", _short(p.get("description"), 220))
-            )
-            if p.get("excerpt"):
-                block.append("   - 본문 일부: %s" % _short(p.get("excerpt"), 700))
-        block.append("- 문서 수(경쟁): %s" % (ctx.get("total") or "-"))
-        parts.append("\n".join(block))
+        # v1.0.29) 원문 2,100자 덤프 → 로컬 해부 요약(수백 자). Groq 입력 토큰을 줄인다.
+        block = competitor_prompt_block(posts, keyword, total=ctx.get("total"))
+        if block:
+            parts.append(block)
     if styles:
         # v1.0.15) 말투 DNA 가 있으면 과거 글 원문은 붙이지 않는다(문장 복붙 방지)
         if not dna:
@@ -12898,6 +13332,14 @@ def api_keywords(body):
         "hidden": [],
         "hidden_count": 0,
         "noise_count": 0,
+        "off_topic_count": 0,
+        "topics": keyword_topic_words(keyword),
+        # v1.0.29) 표를 읽지 않아도 바로 쓸 키워드 1개 + 한 줄 이유
+        "recommended_keyword": "",
+        "recommended_reason": "",
+        "recommended": None,
+        # v1.0.29) 상위 1~3위 본문 해부(로컬) — 화면용 2~3줄 · 글별 구조
+        "competitor_summary": None,
         "autocomplete": [],
         "seeds": [],
         # v1.0.6) 검색광고에 실제로 보낸 hintKeywords (공백·구두점 없음)
@@ -12927,6 +13369,8 @@ def api_keywords(body):
         result["hidden"] = ranked["hidden"][:30]
         result["hidden_count"] = ranked["hidden_count"]
         result["noise_count"] = ranked["noise_count"]
+        result["off_topic_count"] = ranked.get("off_topic_count") or 0
+        result["topics"] = ranked.get("topics") or result["topics"]
     else:
         result["warnings"].append(
             "검색광고 키가 없어 검색량·세부키워드를 건너뜁니다. [API 설정]에서 넣으면 켜집니다."
@@ -12940,7 +13384,8 @@ def api_keywords(body):
         for row in result["posts"]:
             row["excerpt"] = ""
         if deep and result["posts"]:
-            limit = int((cfg.get("options") or {}).get("excerpt_chars") or 1200)
+            # v1.0.29) 글마다 1,200자 → 7,000자. HTTP 요청 수는 그대로(3회)다.
+            limit = max(TOP_POST_BODY_LIMIT, int((cfg.get("options") or {}).get("excerpt_chars") or 0))
             with ThreadPoolExecutor(max_workers=3) as pool:
                 futures = [
                     pool.submit(fetch_blog_excerpt, p["link"], limit) for p in result["posts"]
@@ -12950,6 +13395,13 @@ def api_keywords(body):
                         p["excerpt"] = fut.result(timeout=12)
                     except Exception:  # noqa: BLE001
                         p["excerpt"] = ""
+            # v1.0.29) 상위 1~3위 본문 해부 — 파이썬만으로. AI 추가 호출 0회.
+            for post in result["posts"]:
+                post["analysis"] = analyze_top_post_text(
+                    post.get("excerpt") or "", post.get("title") or "", keyword
+                )
+            _, analysis_summary = build_competitor_analysis(result["posts"], keyword)
+            result["competitor_summary"] = analysis_summary
     else:
         result["warnings"].append(
             "%s 키가 없어 문서 수·상위 1~3위·최신 뉴스를 건너뜁니다."
@@ -12968,6 +13420,13 @@ def api_keywords(body):
     for row in result["rows"]:
         if row.get("ratio") is None and row.get("docs") and row.get("total"):
             row["ratio"] = round(row["docs"] / float(row["total"]), 1)
+
+    # v1.0.29) 표 맨 위에 바로 쓸 세부 키워드 1개 — 문서수·경쟁률까지 채운 뒤에 고른다 (AI 0회)
+    if result["rows"]:
+        pick = recommend_keyword(result["rows"], keyword, result["topics"])
+        result["recommended"] = pick
+        result["recommended_keyword"] = pick.get("keyword") or ""
+        result["recommended_reason"] = pick.get("reason") or ""
 
     # 최신 뉴스 3~5건 — AI 원고에도 같은 목록이 들어간다. 실패해도 분석은 그대로 간다.
     result["news"] = []

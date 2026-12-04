@@ -1,4 +1,4 @@
-/* Trader315 Blog Studio v1.0.28 */
+/* Trader315 Blog Studio v1.0.29 */
 :root{
   --bg:#f4f6f8;
   --card:#ffffff;
@@ -711,3 +711,24 @@ body.modal-open{overflow:hidden}
 .pinned-sec .lm-force{margin-top:8px;display:flex;align-items:center;gap:7px;font-size:13px;color:#3b4a5e}
 .global-sec code{background:#f1f5f9;padding:1px 6px;border-radius:5px;font-size:12px;word-break:break-all}
 .gen-summary .mode-chip{margin-right:6px}
+
+/* ---------- v1.0.29) 추천 키워드 1개 · 검색량 표 접기 · 상위 1~3위 본문 해부 ---------- */
+.kwpick{margin:6px 0 10px;padding:12px 14px;border:1.5px solid #9fd4b4;border-radius:14px;background:linear-gradient(180deg,#f6fffa,#ecfdf3)}
+.kwpick-tag{display:inline-block;font-size:11.5px;font-weight:900;color:#047857;letter-spacing:.2px}
+.kwpick-name{margin:5px 0 2px;font-size:19px;font-weight:900;color:#064e3b;line-height:1.3;word-break:keep-all}
+.kwpick-why{margin:0;font-size:12px;line-height:1.55;color:#3f6b57}
+.kwpick-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.kwtable{margin:2px 0 0;border:1px solid var(--line2);border-radius:12px;background:#fcfdfe;padding:0 10px 10px}
+.kwtable>summary{cursor:pointer;list-style:none;padding:10px 2px;font-size:12.5px;font-weight:800;color:#3b4a5e}
+.kwtable>summary::-webkit-details-marker{display:none}
+.kwtable>summary::before{content:"▸ ";color:#94a3b8;font-weight:900}
+.kwtable[open]>summary::before{content:"▾ "}
+.kwtable>summary .hint{margin-left:4px;font-weight:600}
+.kwtable .tablewrap{margin-top:2px}
+.kwanalysis{margin:0 0 9px;padding:10px 12px;border:1px solid #dbe6f3;border-radius:12px;background:#f7fbff}
+.kwa-head{font-size:12px;font-weight:900;color:#0b4f97;margin-bottom:5px}
+.kwa-head .hint{font-weight:600;color:#64748b}
+.kwa-line{font-size:11.8px;line-height:1.7;color:#334155;word-break:keep-all}
+.kwa-line.bad{color:#b45309;font-weight:700}
+.post .p-meta{margin-top:6px;font-size:10.8px;font-weight:800;color:#0b6bcb}
+.post .p-flow{margin-top:2px;font-size:10.8px;color:#64748b;line-height:1.55}

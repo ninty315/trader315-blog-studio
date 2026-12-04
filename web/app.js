@@ -1,4 +1,4 @@
-/* Trader315 Blog Studio v1.0.28 — UI */
+/* Trader315 Blog Studio v1.0.29 — UI */
 (function () {
   'use strict';
 
@@ -52,6 +52,11 @@
     kwSort: 'rel',
     kwHiddenOpen: false,
     kwAuto: 0,
+    // v1.0.29) 추천 키워드 1개 · 상위 1~3위 본문 해부 요약
+    recommended: null,
+    competitorSummary: null,
+    kwTopics: [],
+    kwOffTopic: 0,
     posts: [],
     total: 0,
     quotes: [],
@@ -347,8 +352,19 @@
       state.kwHidden = r.hidden || [];
       state.kwAuto = (r.autocomplete || []).length;
       state.kwHiddenOpen = false;
+      // v1.0.29) 추천 세부 키워드 1개 — 처음 분석이면 자동으로 세부 키워드에 넣어 둔다
+      state.recommended = r.recommended || null;
+      state.competitorSummary = r.competitor_summary || null;
+      state.kwTopics = r.topics || [];
+      state.kwOffTopic = r.off_topic_count || 0;
+      var pick = state.recommended && state.recommended.keyword;
+      if (pick && pick !== state.keyword && !state.subKeywords.length) {
+        state.subKeywords = [pick];
+      }
       renderKeywordRows();
       renderKwFilter(r);
+      renderRecommended();
+      renderKwAnalysis(state.competitorSummary);
       renderPosts();
       renderNews();
       renderChips();
@@ -358,8 +374,7 @@
       var hintNote = (hints && hints !== state.keyword) ? ' · 검색광고 조회어 ' + hints : '';
       $('kwSummary').textContent = '‘' + state.keyword + '’ · 문서 ' + num(state.total) +
         '개 · 관련 세부키워드 ' + (r.rows || []).length + '개' +
-        (r.hidden_count ? ' (무관 ' + r.hidden_count + '개 숨김)' : '') + hintNote;
-      updateSummary();
+        (r.hidden_count ? ' (무관 ' + r.hidden_count + '개 숨김)' : '') + hintNote;      updateSummary();
       saveDraft();
     } catch (e) {
       renderWarnings($('kwWarnings'), [e.message + (e.hint ? ' (' + e.hint + ')' : '')]);
@@ -413,6 +428,88 @@
     }).join('');
   }
 
+  /* v1.0.29) 검색량 표를 고르지 않아도 되게 — 추천 1개를 맨 위에 크게 보여준다 */
+  function renderRecommended() {
+    var box = $('kwPick');
+    var pick = state.recommended || null;
+    if (!box) return;
+    if (!pick || !pick.keyword) {
+      box.hidden = true;
+      if ($('kwTableCount')) $('kwTableCount').textContent = '';
+      return;
+    }
+    box.hidden = false;
+    $('kwPickName').textContent = pick.keyword;
+    $('kwPickWhy').textContent = pick.reason || '지금 쓰기 좋은 세부 키워드';
+    var picked = state.subKeywords.indexOf(pick.keyword) >= 0;
+    var btn = $('btnUseKeyword');
+    if (pick.keyword === state.keyword) {
+      btn.disabled = true;
+      btn.textContent = '메인 키워드와 같습니다';
+      btn.classList.remove('primary');
+    } else {
+      btn.disabled = false;
+      btn.textContent = picked ? '세부 키워드에서 빼기' : '세부 키워드로 넣기';
+      btn.classList.toggle('primary', !picked);
+    }
+    var count = (state.kwRows || []).length;
+    if ($('kwTableCount')) {
+      $('kwTableCount').textContent = count
+        ? '· 주제에 맞는 ' + count + '개'
+        : '· 결과 없음';
+    }
+  }
+
+  function useRecommendedKeyword() {
+    var pick = state.recommended || {};
+    var kw = pick.keyword;
+    if (!kw) return;
+    var i = state.subKeywords.indexOf(kw);
+    if (i >= 0) state.subKeywords.splice(i, 1);
+    else {
+      state.subKeywords.unshift(kw);
+      if (state.subKeywords.length > 3) state.subKeywords.length = 3;
+    }
+    renderChips();
+    renderRecommended();
+    updateSummary();
+    saveDraft();
+    toast(i >= 0 ? '세부 키워드에서 뺐습니다.' : '‘' + kw + '’를 세부 키워드로 넣었습니다.', 'ok');
+  }
+
+  function copyRecommendedKeyword() {
+    var kw = (state.recommended || {}).keyword;
+    if (!kw) return;
+    var done = function () { toast('‘' + kw + '’ 복사했습니다.', 'ok'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(kw).then(done, function () {
+        $('kwInput').value = kw;
+        toast('복사가 안 돼 입력창에 넣었습니다.', 'ok');
+      });
+      return;
+    }
+    $('kwInput').value = kw;
+    toast('복사 대신 입력창에 넣었습니다.', 'ok');
+  }
+
+  /* v1.0.29) 상위 1~3위 본문 해부 — 파이썬 요약 2~3줄 (AI 호출 0회) */
+  function renderKwAnalysis(summary) {
+    var box = $('kwAnalysis');
+    if (!box) return;
+    var lines = (summary && summary.lines) || [];
+    if (!summary || !summary.count || !lines.length) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = '<div class="kwa-head">🔬 상위 ' + summary.count + '개 글 본문 해부 <span class="hint">(파이썬 로컬 분석 · AI 호출 없음)</span></div>' +
+      lines.map(function (line) {
+        var bad = line.indexOf('빠진 점') === 0;
+        return '<div class="kwa-line' + (bad ? ' bad' : '') + '">' + esc(line) + '</div>';
+      }).join('');
+  }
+
   function renderKwFilter(r) {
     var hidden = Number((r && r.hidden_count) || (state.kwHidden || []).length);
     var note = $('kwFilterNote');
@@ -421,6 +518,9 @@
       note.innerHTML = hidden
         ? base + ' · 관련 없는 키워드 <b>' + hidden + '개</b> 숨김'
         : base;
+      if (state.kwTopics && state.kwTopics.length) {
+        note.innerHTML += ' · 주제어 <b>' + esc(state.kwTopics.join('·')) + '</b> 있는 키워드만';
+      }
     }
     var toggle = $('kwToggleHidden');
     if (toggle) {
@@ -479,9 +579,20 @@
       var ex = p.excerpt
         ? '<details><summary>본문 일부 보기</summary><div class="excerpt">' + esc(p.excerpt) + '</div></details>'
         : '';
+      // v1.0.29) 글자 수·소제목·표·Q&A·수치는 파이썬이 본문에서 뽑은 값
+      var a = p.analysis;
+      var meta = '';
+      if (a && a.chars) {
+        var bits = [num(a.chars) + '자', '소제목 ' + num(a.subhead_count) + '개'];
+        if (a.has_table) bits.push('표');
+        if (a.has_qa) bits.push('Q&A');
+        bits.push('수치 ' + num(a.numbers) + '개');
+        meta = '<div class="p-meta">' + bits.join(' · ') + '</div>' +
+          (a.flow ? '<div class="p-flow">흐름: ' + esc(a.flow) + '</div>' : '');
+      }
       return '<div class="post"><div class="p-top"><span class="rank">' + (i + 1) + '</span><div>' +
         '<a class="p-title" href="' + esc(p.link) + '" target="_blank" rel="noopener">' + esc(p.title) + '</a>' +
-        '<p class="p-desc">' + esc(p.description || '') + '</p></div></div>' + ex + '</div>';
+        '<p class="p-desc">' + esc(p.description || '') + '</p></div></div>' + meta + ex + '</div>';
     }).join('');
   }
 
@@ -2983,6 +3094,9 @@
         quotes: state.quotes,
         news: state.news,
         thumbs: state.thumbs,
+        recommended: state.recommended,
+        competitorSummary: state.competitorSummary,
+        kwTopics: state.kwTopics,
         title: $('titleInput').value,
         body: $('bodyInput').value,
         tags: $('tagsInput').value,
@@ -3009,6 +3123,9 @@
     state.subKeywords = d.subKeywords || [];
     state.total = d.total || 0;
     state.posts = d.posts || [];
+    state.recommended = d.recommended || null;
+    state.competitorSummary = d.competitorSummary || null;
+    state.kwTopics = d.kwTopics || [];
     state.quotes = d.quotes || [];
     state.news = d.news || [];
     state.thumbs = d.thumbs || [];
@@ -3024,6 +3141,8 @@
     if (d.tags) $('tagsInput').value = d.tags;
     renderChips();
     renderTagChips();
+    renderRecommended();
+    renderKwAnalysis(state.competitorSummary);
     updateBodyMeta();
     if (state.posts.length) renderPosts();
     if (state.quotes.length) renderQuotes(state.quotes, []);
@@ -4167,6 +4286,8 @@
     $('kwSortRel').addEventListener('click', function () { setKwSort('rel'); });
     $('kwSortVol').addEventListener('click', function () { setKwSort('vol'); });
     $('kwToggleHidden').addEventListener('click', toggleKwHidden);
+    $('btnUseKeyword').addEventListener('click', useRecommendedKeyword);
+    $('btnCopyKeyword').addEventListener('click', copyRecommendedKeyword);
 
     $('kwRows').addEventListener('click', function (e) {
       var tr = e.target.closest('tr[data-kw]');
