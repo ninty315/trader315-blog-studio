@@ -10948,6 +10948,25 @@ class TestGroqCompactV1031(TempDataCase):
         self.assertTrue(meta["prompt_compacted"])
         self.assertEqual(meta["prompt_chars_sent"], len(compact))
 
+    def test_gemini_keeps_full_prompt(self):
+        payload = {"ai": {"provider": "gemini"}, "gemini": {"api_key": "TEST-GEMINI-KEY"}}
+        bs.update_config(payload)
+        cfg = bs.get_config()
+        ctx = _compact_ctx(styles=11, stocks=8)
+        full = bs.build_generation_prompt(ctx, cfg)
+        compact, _info = bs.build_compact_generation_prompt(ctx, cfg)
+        seen = {}
+
+        def fake(url, **kwargs):
+            seen["body"] = json.loads(json.dumps(kwargs["data"]))
+            return gemini_ok('{"body":"본문"}')
+
+        with mock.patch.object(bs, "http_json", side_effect=fake):
+            bs.call_ai(cfg, full, meta={}, compact_prompt=compact)
+        text = seen["body"]["contents"][0]["parts"][0]["text"]
+        self.assertEqual(text, full)
+        self.assertNotEqual(text, compact)
+
     def test_call_groq_without_compact_uses_full_prompt(self):
         payload = {"ai": {"provider": "groq"}, "groq": {"api_key": "gsk_TEST", "model": "openai/gpt-oss-120b"}}
         bs.update_config(payload)
