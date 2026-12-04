@@ -1,4 +1,4 @@
-/* Trader315 Blog Studio v1.0.33 — UI */
+/* Trader315 Blog Studio v1.0.34 — UI */
 (function () {
   'use strict';
 
@@ -1986,9 +1986,147 @@
   }
 
   // v1.0.33) JSON 이 아니라 마크다운으로 답한 경우 — `## 본문` 칸이 있는 구조면 제목·태그·본문으로 나눈다.
-  //   `## 본문` 이 없는 평범한 글은 건드리지 않는다(그냥 붙여넣고 [1초 복붙] 으로 서식을 입힌다).
-  function parseMarkdownReply(text) {
-    var raw = String(text || '').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '').trim();
+  // v1.0.34) Gemini 웹의 **보통 마크다운** 답(`제목: …`, `### 소제목`, `#태그`)도 나눈다.
+  //   제목·태그를 빼고, `## …` / `### …` / `#### …` 소제목은 `> …` 인용구 줄로 바꾼다.
+  // `**`·`>`·`#`·불릿 기호를 떼고 한 줄 문구만 남긴다
+  function _mdCleanText(value) {
+    return String(value == null ? '' : value)
+      .replace(/\*{2,}/g, '')
+      .replace(/^[\s>#*_·•\-]+/, '')
+      .replace(/[\s*_]+$/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  // `제목:` · `**제목:**` · `제목 1:` · `태그:` · `본문` 같은 머리표 한 줄을 알아본다
+  function _mdSectionLabel(line) {
+    var plain = String(line || '').replace(/\*{2,}/g, '').replace(/^[\s>#]+/, '').replace(/\s+$/, '');
+    if (!plain) return null;
+    var m = plain.match(/^(?:제목|글\s*제목|title)\s*(?:안)?\s*(\d+)?\s*(?:[.):：]\s*(.*))?$/i);
+    if (m) {
+      var value = _mdCleanText(m[2] || '');
+      if (value) return { kind: 'title', value: value };
+      return m[1] ? { kind: 'title', value: '' } : { kind: 'title-list', value: '' };
+    }
+    m = plain.match(/^(?:태그|해시\s*태그|키워드|tags?|keywords?)\s*(?:[:：]\s*(.*))?$/i);
+    if (m) return { kind: 'tags', value: _mdCleanText(m[1] || '') };
+    if (/^(?:본문|내용|body|content|article)\s*(?:[:：].*)?$/i.test(plain)) return { kind: 'body', value: '' };
+    if (/^(?:카테고리|분류|category)\s*(?:[:：].*)?$/i.test(plain)) return { kind: 'skip', value: '' };
+    if (/^(?:썸네일(?:\s*문구)?|thumbnail)\s*(?:[:：].*)?$/i.test(plain)) return { kind: 'skip', value: '' };
+    return null;
+  }
+
+  // 해시태그·쉼표로 나눠 태그 목록에 담는다 (중복 제거, '#' 떼기)
+  function _mdPushTags(tags, text) {
+    String(text || '').split(/[,，、#\/\n]+/).forEach(function (raw) {
+      var t = String(raw || '').replace(/^[\s>*-]+/, '').replace(/[\s*.]+$/, '').trim();
+      if (!t || t.length > 30) return;
+      if (!/^[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]+$/.test(t)) return;
+      for (var i = 0; i < tags.length; i++) {
+        if (String(tags[i]).toLowerCase() === t.toLowerCase()) return;
+      }
+      tags.push(t);
+    });
+  }
+
+  // `## …` / `### …` / `#### …` 줄 → `> …` 인용구 소제목
+  function _mdHeadingToQuote(line) {
+    var m = String(line || '').match(/^\s{0,3}(#{2,6})\s*(.+?)\s*#*\s*$/);
+    if (!m) return line;
+    var text = _mdCleanText(m[2]);
+    return text ? '> ' + text : line;
+  }
+
+  // Gemini 웹 보통 마크다운 답인지 — 짧은 글은 건드리지 않고 그대로 붙게 둔다
+  function _mdLooksLikeReply(raw) {
+    if (!raw || String(raw).length < 120) return false;
+    if (/^[ \t]*(?:\*\*)?\s*제목/m.test(raw)) return true;
+    if (/^\s{0,3}#{1,6}\s+\S/m.test(raw)) return true;
+    if (/^\s*(?:#[^\s#]+\s*)+$/m.test(raw)) return true;
+    if (/\[\s*[^\]]*(?:차트|재무제표|사진|이미지)[^\]]*(?:자리|위치)[^\]]*\]/.test(raw)) return true;
+    return false;
+  }
+
+  function _mdBodyHasText(bodyLines) {
+    for (var i = 0; i < bodyLines.length; i++) {
+      if (String(bodyLines[i] || '').trim()) return true;
+    }
+    return false;
+  }
+
+  // v1.0.34) 보통 마크다운 답 — `제목: …` → `### 소제목` → `#태그1 #태그2`
+  function _parsePlainMarkdownReply(raw) {
+    if (!_mdLooksLikeReply(raw)) return null;
+    var lines = String(raw).split('\n');
+    var titles = [], tags = [], bodyLines = [];
+    var mode = 'top';   // top | title-list | tags | body
+    for (var i = 0; i < lines.length; i++) {
+      var line = String(lines[i]);
+      var trimmed = line.replace(/\s+$/, '');
+      if (!trimmed.trim()) {
+        if (mode === 'title-list' || mode === 'tags') mode = 'top';
+        if (_mdBodyHasText(bodyLines)) bodyLines.push('');
+        continue;
+      }
+      // `#태그1 #태그2` 처럼 해시태그만 있는 줄 → 태그 (본문에서 뺀다)
+      if (/^\s*(?:#[^\s#]+\s*)+$/.test(trimmed)) {
+        _mdPushTags(tags, trimmed);
+        continue;
+      }
+      // `제목:` · `**제목:**` · `태그:` · `본문` 머리표
+      var label = _mdSectionLabel(trimmed);
+      if (label) {
+        if (label.kind === 'title') {
+          if (label.value) titles.push(label.value);
+          mode = label.value ? 'top' : 'title-list';
+        } else if (label.kind === 'title-list') {
+          mode = 'title-list';
+        } else if (label.kind === 'tags') {
+          if (label.value) _mdPushTags(tags, label.value);
+          mode = 'tags';
+        } else if (label.kind === 'body') {
+          mode = 'body';
+        }
+        continue;
+      }
+      // 제목 목록(`1. …` / `2. …` / `- …`)
+      if (mode === 'title-list' && /^\s*(?:\d+[.)]|[-*•])\s+\S/.test(trimmed)) {
+        var listTitle = _mdCleanText(trimmed.replace(/^\s*(?:\d+[.)]|[-*•])\s+/, ''));
+        if (listTitle) titles.push(listTitle);
+        continue;
+      }
+      if (mode === 'title-list') mode = 'top';
+      if (mode === 'tags') {
+        if (/^[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ,，、\/·\s()&+_-]+$/.test(trimmed.trim()) && !/[.!?。]$/.test(trimmed.trim())) {
+          _mdPushTags(tags, trimmed);
+          continue;
+        }
+        mode = 'body';
+      }
+      // `# …` 한 줄 — 본문이 시작되기 전이면 제목, 본문 안이면 인용구 소제목
+      var hm = trimmed.match(/^\s{0,3}(#{1,6})\s*(.+?)\s*#*\s*$/);
+      if (hm) {
+        var level = hm[1].length;
+        var head = _mdCleanText(hm[2]);
+        if (!head) continue;
+        if (level === 1 && !titles.length && !_mdBodyHasText(bodyLines)) {
+          titles.push(head);
+          continue;
+        }
+        bodyLines.push(level >= 2 ? '> ' + head : head);
+        mode = 'body';
+        continue;
+      }
+      bodyLines.push(line);
+      mode = 'body';
+    }
+    var body = bodyLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    if (!body) return null;
+    return { titles: titles, tags: tags, body: body };
+  }
+
+  // v1.0.33) `## 제목` · `## 태그` · `## 본문` 칸 구조
+  function _parseSectionedMarkdownReply(raw) {
     if (!raw || raw.indexOf('##') < 0) return null;
     var sec = { title: [], tags: [], category: [], body: [] };
     var cur = null, bodyDeclared = false;
@@ -2000,13 +2138,13 @@
         else if (/^(태그|해시\s*태그|tags?|keywords?)$/i.test(label)) cur = 'tags';
         else if (/^(카테고리|분류|category)$/i.test(label)) cur = 'category';
         else if (/^(본문|내용|body|content|article)$/i.test(label)) { cur = 'body'; bodyDeclared = true; }
-        else if (cur === 'body') sec.body.push('> ' + label);
+        else if (cur === 'body') sec.body.push(_mdHeadingToQuote(line));
         else cur = null;
         return;
       }
       if (cur) sec[cur].push(line);
     });
-    var body = sec.body.join('\n').trim();
+    var body = sec.body.map(function (line) { return _mdHeadingToQuote(line); }).join('\n').trim();
     if (!bodyDeclared || !body) return null;
     var titles = sec.title.map(function (t) {
       return String(t || '').replace(/^\s*(?:[-*•]|\d+[.)])?\s*/, '').replace(/^\*\*|\*\*$/g, '').trim();
@@ -2017,6 +2155,14 @@
       if (t) tags.push(t);
     });
     return { titles: titles, tags: tags, body: body };
+  }
+
+  function parseMarkdownReply(text) {
+    var raw = String(text || '').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '').trim();
+    if (!raw) return null;
+    var sectioned = _parseSectionedMarkdownReply(raw);
+    if (sectioned) return sectioned;
+    return _parsePlainMarkdownReply(raw);
   }
 
   function applyGenerationReply(data) {
@@ -2106,12 +2252,16 @@
       if (takeGenerationReply(text) && e.preventDefault) e.preventDefault();
     });
     // v1.0.33) 마우스 오른쪽 [붙여넣기]·가운데 버튼처럼 paste 이벤트를 거치지 않는 경우의 예비 경로
+    // v1.0.34) Gemini 가 보통 마크다운(`제목:` · `# 소제목`)으로 답한 경우도 같이 읽는다
     field.addEventListener('input', function () {
       var text = field.value || '';
       var head = text.replace(/^\s+/, '');
       if (text.length < 60) return;
-      if (head.charAt(0) !== '{' && head.indexOf('```') !== 0) return;
-      if (!parseGenerationReply(text)) return;
+      var jsonish = head.charAt(0) === '{' || head.indexOf('```') === 0;
+      var mdish = /^(?:\*{2})?\s*(?:제목|글\s*제목)\s*(?:안)?\s*\d*\s*[.):：]/.test(head) || head.charAt(0) === '#';
+      if (!jsonish && !mdish) return;
+      if (jsonish && !parseGenerationReply(text)) return;
+      if (!jsonish && !parseMarkdownReply(text)) return;
       takeGenerationReply(text);
     });
   }
