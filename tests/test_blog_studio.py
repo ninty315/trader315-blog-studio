@@ -11095,3 +11095,58 @@ class TestUiAssetsV1031(unittest.TestCase):
         self.assertIn("복사 완료! Gemini 웹(@trader315-blog-writer)에 붙여넣고 결과를 본문 칸에 붙여넣으세요", js)
         self.assertIn("btnCopyPrompt", html)
         self.assertIn(".gen-actions", css)
+
+    def test_paste_reply_helpers_run(self):
+        """Gemini 답(JSON·```json)을 본문 칸에 붙였을 때 나누는 함수가 실제로 동작하는지 (quickjs)."""
+        try:
+            import quickjs
+        except ImportError:  # pragma: no cover
+            self.skipTest("quickjs 가 없어 실제 JS 실행 검사를 건너뜁니다")
+        src = self.read("app.js")
+        reply = {
+            "titles": ["제목1", {"title": "제목2"}],
+            "tags": ["태그1", "태그2"],
+            "thumbs": [{"line1": "l1", "line2": "l2"}],
+            "body": "첫 문단입니다.\n\n> 소제목\n본문.",
+        }
+        plain = json.dumps(reply, ensure_ascii=False)
+        fenced = "```json\n" + plain + "\n```"
+        js = (
+            "(function () {\n"
+            "var state = { titles: [] }; var called = {};\n"
+            "function renderResult(r) { called.titles = r.titles; called.body = r.body; called.tags = r.tags; }\n"
+            "function renderThumbs(t) { called.thumbs = t; }\n"
+            "function updateBodyMeta() { called.meta = true; }\n"
+            "function saveDraft() { called.saved = true; }\n"
+            + _js_function_source(src, "parseGenerationReply") + "\n"
+            + _js_function_source(src, "applyGenerationReply") + "\n"
+            + "var plain = " + json.dumps(plain) + ";\n"
+            + "var fenced = " + json.dumps(fenced) + ";\n"
+            + """
+  var out = {};
+  out.plain_parsed = parseGenerationReply(plain) !== null;
+  out.fenced_parsed = parseGenerationReply(fenced) !== null;
+  out.not_json = parseGenerationReply('그냥 설명문입니다') === null;
+  out.applied = applyGenerationReply(parseGenerationReply(fenced));
+  out.titles = called.titles;
+  out.tags = called.tags;
+  out.body_has_newline = called.body.indexOf(String.fromCharCode(10)) >= 0;
+  out.thumbs = called.thumbs && called.thumbs.length;
+  out.meta = called.meta === true;
+  out.saved = called.saved === true;
+  out.empty_body_refused = applyGenerationReply({ titles: ["제목"] }) === false;
+  return JSON.stringify(out);
+})()"""
+        )
+        result = json.loads(quickjs.Context().eval(js))
+        self.assertTrue(result["plain_parsed"])
+        self.assertTrue(result["fenced_parsed"])
+        self.assertTrue(result["not_json"])
+        self.assertTrue(result["applied"])
+        self.assertEqual(result["titles"], ["제목1", "제목2"])
+        self.assertEqual(result["tags"], ["태그1", "태그2"])
+        self.assertTrue(result["body_has_newline"])
+        self.assertEqual(result["thumbs"], 1)
+        self.assertTrue(result["meta"])
+        self.assertTrue(result["saved"])
+        self.assertTrue(result["empty_body_refused"])

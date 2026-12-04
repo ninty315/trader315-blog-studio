@@ -371,7 +371,7 @@ python -m unittest discover -s tests -v
 
 **③ 버전·테스트**
 - **버전**: `v1.0.31` (`blog_studio.py` `VERSION`, `VERSION` 파일, 화면 상단, README, 실행 bat 2개, `app.js`·`style.css` 머리글). `data/`·`.env`·`~/.trader315` 는 그대로 씁니다.
-- **테스트**: `TestGroqCompactV1031`(압축본이 8,000토큰 예산 안에 들어오는지·메모/키워드/종목 수치/DNA/규칙 보존·스타일·뉴스 축소·본문 마지막 출력 형식·20종목·일반 모드·`call_ai` 가 압축본을 보내는지·예약 토큰 합이 8,000 이하인지·거대 프롬프트 축약), `TestCopyPromptV1031`(AI 호출 0회·전체 프롬프트·DNA·HTTP `/api/copy-prompt`), `TestUiAssetsV1031`(버튼·배선·CSS)을 더했습니다.
+- **테스트**: `TestGroqCompactV1031`(압축본이 8,000토큰 예산 안에 들어오는지·메모/키워드/종목 수치/DNA/규칙 보존·스타일·뉴스 축소·본문 마지막 출력 형식·20종목·일반 모드·`call_ai` 가 압축본을 보내는지·예약 토큰 합이 8,000 이하인지·거대 프롬프트 축약), `TestCopyPromptV1031`(AI 호출 0회·전체 프롬프트·DNA·HTTP `/api/copy-prompt`), `TestUiAssetsV1031`(버튼·배선·CSS + quickjs 로 Gemini 답 JSON/```json 분해·적용 실제 실행)을 더했습니다.
 - **테스트**(직접): `python -m unittest tests.test_blog_studio.TestGroqCompactV1031 tests.test_blog_studio.TestCopyPromptV1031 tests.test_blog_studio.TestUiAssetsV1031 -v`
 
 ## 8-1. v1.0.30 변경 내용
