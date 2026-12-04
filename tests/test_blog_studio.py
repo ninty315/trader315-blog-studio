@@ -11946,6 +11946,14 @@ class TestMarkdownReplyV1034(TempDataCase):
         self.assertNotIn("# 지역화폐 7조원", out["body"])
         self.assertIn("> 배경", out["body"])
 
+    def test_title_label_on_its_own_line(self):
+        text = ("**제목:**\n지역화폐 7조원, 어디에 쓰이나\n\n"
+                "지역화폐 예산이 7조원으로 늘었습니다. 소상공인 매출과 직결되는 제도라서 숫자부터 차분히 보겠습니다.\n\n"
+                "## 배경\n정부 예산안에 1조 2,000억원이 들어갔습니다.\n\n#지역화폐\n")
+        out = self._parse(text)
+        self.assertEqual(out["titles"], ["지역화폐 7조원, 어디에 쓰이나"])
+        self.assertIn("지역화폐 예산이 7조원으로 늘었습니다", out["body"])   # 첫 문단을 제목으로 삼키지 않는다
+
     def test_numbered_title_lists(self):
         numbered = ("제목 1: 지역화폐 7조원, 어디에 쓰이나\n"
                     "제목 2: 지역화폐가 달라지면 생기는 일\n"

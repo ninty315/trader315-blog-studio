@@ -2089,13 +2089,22 @@
         }
         continue;
       }
-      // 제목 목록(`1. …` / `2. …` / `- …`)
-      if (mode === 'title-list' && /^\s*(?:\d+[.)]|[-*•])\s+\S/.test(trimmed)) {
-        var listTitle = _mdCleanText(trimmed.replace(/^\s*(?:\d+[.)]|[-*•])\s+/, ''));
-        if (listTitle) titles.push(listTitle);
-        continue;
+      // 제목 목록(`1. …` / `2. …` / `- …`) — 번호가 없으면 바로 다음 한 줄을 제목으로 본다
+      if (mode === 'title-list') {
+        if (/^\s*(?:\d+[.)]|[-*•])\s+\S/.test(trimmed)) {
+          var listTitle = _mdCleanText(trimmed.replace(/^\s*(?:\d+[.)]|[-*•])\s+/, ''));
+          if (listTitle) titles.push(listTitle);
+          continue;
+        }
+        // 제목 머리표 아래에 제목 한 줄만 있는 경우 — 긴 문장(본문)은 제목으로 삼키지 않는다
+        var alone = _mdCleanText(trimmed);
+        if (alone && alone.length <= 60 && !/[.!?。]$/.test(alone) && !/^\s{0,3}#/.test(trimmed)) {
+          titles.push(alone);
+          mode = 'top';
+          continue;
+        }
+        mode = 'top';
       }
-      if (mode === 'title-list') mode = 'top';
       if (mode === 'tags') {
         if (/^[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ,，、\/·\s()&+_-]+$/.test(trimmed.trim()) && !/[.!?。]$/.test(trimmed.trim())) {
           _mdPushTags(tags, trimmed);
